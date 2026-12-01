@@ -247,7 +247,7 @@ create table if not exists public.po_reno17 (
   diinput_oleh uuid references public.profiles(id),
   created_at timestamptz not null default now(),
   check (
-       (varian in ('Reno 17F 5G 8+128', 'Reno 17 5G 8+128', 'Reno 17 5G 12+512') and warna in ('Wonder Blue', 'Cozy Brown'))
+       (varian in ('Reno 17F 5G 8+128', 'Reno 17 5G 8+256', 'Reno 17 5G 12+512') and warna in ('Wonder Blue', 'Cozy Brown'))
     or (varian = 'Reno 17F 5G 8+256' and warna in ('Wonder Blue', 'Cozy Brown', 'Moonlight White'))
   )
 );
@@ -1896,6 +1896,13 @@ begin
                             from public.products p
                             left join public.stok sd on sd.product_id = p.id and sd.store_id = v_store
                            where p.area_id = v_area and p.fokus is not null and p.aktif and coalesce(sd.qty, 0) <= 0),
+    -- Produk fokus aktif di area PC ini: sell out PC per tipe
+    'fokus_list', (select coalesce(jsonb_agg(jsonb_build_object(
+          'label', l.label,
+          'bulan', coalesce((select sum(qty) from s where s.fokus = l.label), 0),
+          'hari', coalesce((select sum(qty) from h where h.fokus = l.label), 0)) order by l.label), '[]'::jsonb)
+        from (select distinct p.fokus as label from public.products p
+               where p.aktif and p.fokus is not null and p.area_id = v_area) l),
     -- PO & sell out Reno 17 Series (produk fokus)
     'reno17', (select jsonb_build_object(
         'po_hari', coalesce(sum(o.qty) filter (where o.tanggal = p_tanggal), 0),
@@ -2012,6 +2019,14 @@ begin
                    else (select coalesce(jsonb_object_agg(jenis, total), '{}'::jsonb)
                            from (select jenis, sum(nilai) as total from tgt_sales group by jenis) t) end,
     'nosell_total', coalesce((select sum(nosell) from pc_ns), 0),
+    -- Produk fokus aktif di cakupan (diatur Trainer/MT/RGM di KPI > Tipe fokus): sell out per tipe
+    'fokus_list', (select coalesce(jsonb_agg(jsonb_build_object(
+          'label', l.label,
+          'bulan', coalesce((select sum(qty) from s where s.fokus = l.label), 0),
+          'hari', coalesce((select sum(qty) from h where h.fokus = l.label), 0)) order by l.label), '[]'::jsonb)
+        from (select distinct p.fokus as label from public.products p
+               where p.aktif and p.fokus is not null
+                 and p.area_id in (select st.area_id from public.stores st where st.id in (select id from toko))) l),
     -- PO & sell out Reno 17 Series: total, per varian/warna, per area Sales
     'reno17', jsonb_build_object(
       'po_hari', coalesce((select sum(qty) from po where tanggal = p_tanggal), 0),

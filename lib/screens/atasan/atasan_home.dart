@@ -30,7 +30,7 @@ import 'produk_screen.dart';
 import 'rekap_stok_screen.dart';
 import '../../widgets/lapor_nosell.dart';
 import '../../widgets/laporan_trainer.dart';
-import '../../widgets/reno17_card.dart';
+import '../../widgets/produk_fokus_card.dart';
 import 'storage_screen.dart';
 import 'target_sales_screen.dart';
 import 'target_screen.dart';
@@ -270,6 +270,14 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
     if (!laporan) {
       // ---------------- BERANDA: ringkasan pencapaian ----------------
       out.addAll([
+        ProdukFokusCard(
+          fokus: asList(_b['fokus_list']),
+          reno17: asMap(_b['reno17']),
+          target: asMap(_b['target']),
+          hk: hk,
+          tanggal: _tanggal,
+          onTapRiwayat: () => _riwayat('FOKUS'),
+        ),
         TimegoneBar(hk: hk, tampilSisa: false),
         KalenderPenjualan(
           key: ValueKey('kal-${_filter.key}-$_kalRev'),
@@ -301,7 +309,6 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
           onTapIot: () => _riwayat('IOT'),
           onTapFokus: () => _riwayat('FOKUS'),
         ),
-        Reno17Card(data: asMap(_b['reno17']), target: asMap(_b['target']), hk: hk),
         MuatSaatDiketuk(
             id: 'atasan-kt',
             judul: 'Kontribusi tipe',

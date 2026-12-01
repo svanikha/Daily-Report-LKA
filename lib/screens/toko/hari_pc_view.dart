@@ -19,7 +19,7 @@ import 'ms_allbrand_screen.dart';
 import 'stok_kompetitor_screen.dart';
 import 'penjualan_bulan_screen.dart';
 import 'po_reno17_screen.dart';
-import '../../widgets/reno17_card.dart';
+import '../../widgets/produk_fokus_card.dart';
 import 'penjualan_screen.dart';
 import 'stok_screen.dart';
 
@@ -160,6 +160,16 @@ class HariPcViewState extends State<HariPcView> {
               icon: Icons.beach_access, color: Colors.teal),
         if (_laporan) ..._bagianLaporan(me),
         if (_beranda) ...[
+          ProdukFokusCard(
+            fokus: asList(_r['fokus_list']),
+            reno17: asMap(_r['reno17']),
+            target: target,
+            hk: hk,
+            tanggal: t.tanggal,
+            onTapPo: () => _open(PoReno17Screen(toko: t)),
+            labelTombolPo: t.bolehIsiPenjualan ? 'Input / lihat PO Reno 17' : 'Lihat PO Reno 17',
+            onTapRiwayat: () => _open(PenjualanBulanScreen(toko: t, tipe: 'FOKUS')),
+          ),
           if (widget.bagian == BagianPc.semua) const SectionHeader('Pencapaian'),
           TargetHarianCard(
             bulan: bulan,
@@ -196,13 +206,6 @@ class HariPcViewState extends State<HariPcView> {
             onTapHp: () => _open(PenjualanBulanScreen(toko: t, tipe: 'HP')),
             onTapIot: () => _open(PenjualanBulanScreen(toko: t, tipe: 'IOT')),
             onTapFokus: () => _open(PenjualanBulanScreen(toko: t, tipe: 'FOKUS')),
-          ),
-          Reno17Card(
-            data: asMap(_r['reno17']),
-            target: target,
-            hk: hk,
-            onTap: () => _open(PoReno17Screen(toko: t)),
-            labelTombol: t.bolehIsiPenjualan ? 'Input / lihat PO Reno 17' : 'Lihat PO Reno 17',
           ),
           // Insentif harian di akun PC; estimasi gaji di PC & atasan (lihat profil PC)
           if (me.isPc) InsentifHariCard(key: ValueKey('ins-${t.pcId}-${t.tgl}-$_rev'), pcId: t.pcId, tanggal: t.tanggal),
