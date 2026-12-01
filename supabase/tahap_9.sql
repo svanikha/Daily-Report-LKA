@@ -3,7 +3,7 @@
 --   1. Jabatan RGM: LYU CAIHONG (MISS RAINBOW), di atas Manajer LKA, akses setara MT.
 --      Membuat password sendiri saat login pertama (pilih nama di layar login atasan).
 --   2. KPI baru: under 70 jt (tier 5/6/7) gaji = 50% UMR; UMR khusus area Sampit (1.878.350 = 50% x 3.756.700);
---      IoT seharga 2 jt ke atas dihitung ke unit & value.
+--      IoT seharga 2 jt ke atas dihitung ke unit & value (KPI, beranda, dashboard PC, kalender penjualan).
 --   3. Insentif HP & IoT dikali persen tier KPI. Insentif tambahan Avanto per unit (100%, tanpa KPI):
 --      < 2 jt 15rb, 2-5 jt 20rb, 5 jt ke atas 25rb (bisa diubah di KPI), juga tampil di insentif harian.
 --   4. MT/RGM: terapkan aturan KPI satu Trainer ke semua Trainer.
@@ -359,6 +359,298 @@ begin
   ) into r;
   return r;
 end $$;
+
+create or replace function public.rekap_pc(p_pc uuid, p_tanggal date) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  v_bulan date := date_trunc('month', p_tanggal)::date;
+  v_akhir date := (date_trunc('month', p_tanggal) + interval '1 month - 1 day')::date;
+  v_store int := public.pc_store(p_pc);
+  v_area int := public.store_area(v_store);
+  r jsonb;
+begin
+  if not public.can_view_pc(p_pc) then raise exception 'Akses ditolak'; end if;
+  with s as (
+    select x.*, public.segmen_harga(x.harga) as segmen from public.sales x
+     where x.pc_id = p_pc and x.tanggal between v_bulan and p_tanggal
+  ), h as (select * from s where tanggal = p_tanggal),
+  ts as (  -- penjualan HP semua PC di toko (untuk MS Allbrand toko)
+    select x.qty, x.tanggal, public.segmen_harga(x.harga) as segmen from public.sales x
+     where x.store_id = v_store and x.tipe = 'HP' and x.tanggal between v_bulan and p_tanggal
+  ),
+  k as (select c.* from public.competitor_sales c where c.store_id = v_store and c.tanggal between v_bulan and p_tanggal),
+  kd as (
+    select d.*, b.nama as brand, b.urutan
+      from public.competitor_sales_detail d join public.competitor_brands b on b.id = d.brand_id
+     where d.store_id = v_store and d.tanggal = p_tanggal
+  )
+  select jsonb_build_object(
+    'pc_id', p_pc,
+    'pc', (select nama from public.profiles where id = p_pc),
+    'store_id', v_store,
+    'toko', (select nama from public.stores where id = v_store),
+    'area_id', v_area,
+    'area', (select nama from public.areas where id = v_area),
+    'sales', (select p.nama from public.areas a join public.profiles p on p.id = a.sales_id where a.id = v_area),
+    'trainer', (select nama from public.profiles where id = public.area_trainer(v_area)),
+    'pc_lain', (select coalesce(jsonb_agg(nama order by nama), '[]'::jsonb) from public.profiles
+                 where store_id = v_store and role = 'pc' and aktif and id <> p_pc),
+    'libur', (select status from public.pc_day_status where pc_id = p_pc and tanggal = p_tanggal),
+    'offday_sisa', (select count(*) from public.pc_day_status where pc_id = p_pc and tanggal >= p_tanggal and tanggal <= v_akhir),
+    'target_harian', (select jsonb_strip_nulls(jsonb_build_object('unit', t.unit, 'value', t.value, 'fokus', t.fokus, 'iot', t.iot,
+                              'oleh', (select nama from public.profiles where id = t.updated_by)))
+                        from public.pc_target_harian t where t.pc_id = p_pc and t.tanggal = p_tanggal),
+    'hari_akhir', extract(day from v_akhir)::int,
+    'hari', jsonb_build_object(
+      'unit', coalesce((select sum(qty) from h where (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0),
+      'value', coalesce((select sum(subtotal) from h where (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0),
+      'fokus', coalesce((select sum(qty) from h where fokus is not null), 0),
+      'iot', coalesce((select sum(qty) from h where tipe = 'IOT'), 0),
+      'iot_value', coalesce((select sum(subtotal) from h where tipe = 'IOT'), 0),
+      'kompetitor', coalesce((select sum(unit) from k where tanggal = p_tanggal), 0),
+      'toko_unit', coalesce((select sum(qty) from ts where tanggal = p_tanggal), 0)),
+    'bulan', jsonb_build_object(
+      'unit', coalesce((select sum(qty) from s where (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0),
+      'value', coalesce((select sum(subtotal) from s where (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0),
+      'fokus', coalesce((select sum(qty) from s where fokus is not null), 0),
+      'iot', coalesce((select sum(qty) from s where tipe = 'IOT'), 0),
+      'iot_value', coalesce((select sum(subtotal) from s where tipe = 'IOT'), 0),
+      'kompetitor', coalesce((select sum(unit) from k), 0),
+      'toko_unit', coalesce((select sum(qty) from ts), 0)),
+    'target', (select coalesce(jsonb_object_agg(jenis, nilai), '{}'::jsonb)
+                 from public.pc_targets where pc_id = p_pc and bulan = v_bulan),
+    'penjualan', (select coalesce(jsonb_agg(jsonb_build_object(
+                      'nama', nama_produk, 'tipe', tipe, 'qty', qty, 'subtotal', subtotal, 'kategori_user', kategori_user,
+                      'metode', metode, 'cara_bayar', cara_bayar) order by created_at), '[]'::jsonb) from h),
+    'nihil_penjualan', exists (select 1 from public.checkins where pc_id = p_pc and tanggal = p_tanggal and modul = 'penjualan'),
+    'cek_limit', (select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'leasing', l.leasing, 'hasil', l.hasil,
+                                                               'limit', l.limit_disetujui) order by l.created_at), '[]'::jsonb)
+                    from public.leasing_checks l where l.pc_id = p_pc and l.tanggal = p_tanggal),
+    'nihil_cek_limit', exists (select 1 from public.checkins where pc_id = p_pc and tanggal = p_tanggal and modul = 'cek_limit'),
+    'cek_limit_bulan', (select jsonb_build_object('total', count(*), 'approve', count(*) filter (where hasil = 'Approve'),
+                                                  'reject', count(*) filter (where hasil = 'Reject'))
+                          from public.leasing_checks where pc_id = p_pc and tanggal between v_bulan and p_tanggal),
+    'kompetitor_terisi', exists (select 1 from public.competitor_sales where store_id = v_store and tanggal = p_tanggal),
+    'ms_oppo', jsonb_build_object(
+      'lt3', coalesce((select sum(qty) from ts where tanggal = p_tanggal and segmen = 'lt3'), 0),
+      '3to6', coalesce((select sum(qty) from ts where tanggal = p_tanggal and segmen = '3to6'), 0),
+      'gt6', coalesce((select sum(qty) from ts where tanggal = p_tanggal and segmen = 'gt6'), 0)),
+    'ms_detail', (select coalesce(jsonb_agg(jsonb_build_object('brand', brand, 'segmen', segmen, 'unit', unit)
+                                            order by urutan, segmen), '[]'::jsonb) from kd),
+    'ms_brands', (select coalesce(jsonb_agg(jsonb_build_object('nama', b.nama,
+                      'todate', coalesce((select sum(c.unit) from k c where c.brand_id = b.id), 0)) order by b.urutan), '[]'::jsonb)
+                    from public.competitor_brands b where b.aktif),
+    'cash_unit', coalesce((select sum(qty) from h where tipe = 'HP' and metode = 'Cash'), 0),
+    'kredit_unit', coalesce((select sum(qty) from h where tipe = 'HP' and metode = 'Kredit'), 0),
+    'kredit_top', (select cara_bayar from h where metode = 'Kredit' group by cara_bayar order by sum(qty) desc limit 1),
+    'stok_waktu', (select pertama from public.stok_update where store_id = v_store and tanggal = p_tanggal),
+    'stok_update', (select terakhir from public.stok_update where store_id = v_store and tanggal = p_tanggal),
+    'stok_awal_pada', (select stok_awal_pada from public.stores where id = v_store),
+    'stok_kosong_fokus', (select coalesce(jsonb_agg(p.nama order by p.urutan), '[]'::jsonb)
+                            from public.products p
+                            left join public.stok sd on sd.product_id = p.id and sd.store_id = v_store
+                           where p.area_id = v_area and p.fokus is not null and p.aktif and coalesce(sd.qty, 0) <= 0),
+    'laporan', (select to_jsonb(x) from public.daily_reports x where x.pc_id = p_pc and x.tanggal = p_tanggal),
+    'kurang', to_jsonb(public.laporan_kurang(p_pc, p_tanggal))
+  ) into r;
+  return r;
+end $$;
+
+create or replace function public.beranda(p_tanggal date, p_sales uuid default null, p_store int default null,
+                                          p_pc uuid default null, p_trainer uuid default null) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  v_bulan date := date_trunc('month', p_tanggal)::date;
+  r jsonb;
+begin
+  if not public.is_atasan() then raise exception 'Akses ditolak'; end if;
+  with toko as (select public.toko_filter(p_sales, p_store, p_pc, p_trainer) as id),
+  pc as (
+    select p.id, p.nama, p.store_id, (select d.status from public.pc_day_status d where d.pc_id = p.id and d.tanggal = p_tanggal) as libur,
+           greatest(v_bulan, (p.created_at at time zone 'Asia/Jakarta')::date) as mulai
+      from public.profiles p where p.id in (select public.pc_filter(p_sales, p_store, p_pc, p_trainer))
+  ),
+  s as (
+    select x.* from public.sales x
+     where x.tanggal between v_bulan and p_tanggal and x.store_id in (select id from toko)
+       and (p_pc is null or x.pc_id = p_pc)
+  ),
+  h as (select * from s where tanggal = p_tanggal),
+  tgt_toko as (   -- target toko; jika kosong pakai jumlah target PC di toko itu
+    select t.id as store_id, j.jenis,
+           coalesce((select nullif(nilai, 0) from public.store_targets st where st.store_id = t.id and st.bulan = v_bulan and st.jenis = j.jenis),
+                    (select sum(pt.nilai) from public.pc_targets pt join public.profiles pp on pp.id = pt.pc_id
+                      where pp.store_id = t.id and pp.aktif and pt.bulan = v_bulan and pt.jenis = j.jenis), 0) as nilai
+      from toko t cross join (values ('unit'), ('value'), ('fokus'), ('iot'), ('iot_value')) j(jenis)
+  ),
+  bertugas as (select * from pc where libur is null),
+  tgt_sales as (   -- target per Sales per jenis: target Sales jika diisi, selain itu jumlah target toko
+    select x.sales_id, j.jenis,
+           coalesce((select nullif(st.nilai, 0) from public.sales_targets st where st.sales_id = x.sales_id and st.bulan = v_bulan and st.jenis = j.jenis),
+                    (select sum(t.nilai) from tgt_toko t join public.stores s2 on s2.id = t.store_id join public.areas a2 on a2.id = s2.area_id
+                      where a2.sales_id = x.sales_id and t.jenis = j.jenis), 0) as nilai
+      from (select distinct a.sales_id from public.stores st0 join public.areas a on a.id = st0.area_id
+             where st0.id in (select id from toko) and a.sales_id is not null) x
+     cross join (values ('unit'), ('value'), ('fokus'), ('iot'), ('iot_value')) j(jenis)
+  ),
+  tt_toko as (   -- toko per Trainer (lewat Sales area toko)
+    select ts.trainer_id, st.id as store_id
+      from public.stores st join public.areas a on a.id = st.area_id join public.trainer_sales ts on ts.sales_id = a.sales_id
+     where st.id in (select id from toko)
+  ),
+  -- NOSELL bulan ini per PC = tanggal yang diisi PC sebagai NOSELL di kalender penjualan.
+  pc_ns as (
+    select pc.id, pc.store_id,
+           (select count(*) from public.checkins c
+             where c.pc_id = pc.id and c.modul = 'penjualan' and c.tanggal between v_bulan and p_tanggal) as nosell
+      from pc
+  )
+  select jsonb_build_object(
+    'hari', jsonb_build_object(
+      'unit', coalesce((select sum(qty) from h where (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0),
+      'value', coalesce((select sum(subtotal) from h where (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0),
+      'fokus', coalesce((select sum(qty) from h where fokus is not null), 0),
+      'iot', coalesce((select sum(qty) from h where tipe = 'IOT'), 0),
+      'iot_value', coalesce((select sum(subtotal) from h where tipe = 'IOT'), 0)),
+    'bulan', jsonb_build_object(
+      'unit', coalesce((select sum(qty) from s where (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0),
+      'value', coalesce((select sum(subtotal) from s where (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0),
+      'fokus', coalesce((select sum(qty) from s where fokus is not null), 0),
+      'iot', coalesce((select sum(qty) from s where tipe = 'IOT'), 0),
+      'iot_value', coalesce((select sum(subtotal) from s where tipe = 'IOT'), 0)),
+    'target', case when p_pc is not null
+                   then (select coalesce(jsonb_object_agg(jenis, nilai), '{}'::jsonb) from public.pc_targets
+                          where pc_id = p_pc and bulan = v_bulan)
+                   when p_store is not null then (select coalesce(jsonb_object_agg(jenis, total), '{}'::jsonb)
+                           from (select jenis, sum(nilai) as total from tgt_toko group by jenis) t)
+                   else (select coalesce(jsonb_object_agg(jenis, total), '{}'::jsonb)
+                           from (select jenis, sum(nilai) as total from tgt_sales group by jenis) t) end,
+    'nosell_total', coalesce((select sum(nosell) from pc_ns), 0),
+    'produktivitas', jsonb_build_object(
+      'pc_bertugas', (select count(*) from bertugas),
+      'pc_menjual', (select count(distinct pc_id) from h where pc_id in (select id from bertugas)),
+      'pc_total', (select count(*) from pc),
+      'unit_bulan', coalesce((select sum(qty) from s where (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0)),
+    'laporan', jsonb_build_object(
+      'wajib', (select count(*) from bertugas),
+      'sudah', (select count(*) from public.daily_reports d where d.tanggal = p_tanggal and d.pc_id in (select id from bertugas)),
+      'belum', (select coalesce(jsonb_agg(jsonb_build_object('pc_id', b.id, 'pc', b.nama, 'toko', st.nama) order by st.nama, b.nama), '[]'::jsonb)
+                  from bertugas b join public.stores st on st.id = b.store_id
+                 where not exists (select 1 from public.daily_reports d where d.pc_id = b.id and d.tanggal = p_tanggal))),
+    'stok', jsonb_build_object(
+      'total', (select count(*) from toko),
+      'sudah', (select count(*) from public.stok_update sd where sd.tanggal = p_tanggal and sd.store_id in (select id from toko)),
+      'toko', (select coalesce(jsonb_agg(jsonb_build_object(
+                   'store_id', st.id, 'toko', st.nama, 'area', a.nama, 'area_id', st.area_id,
+                   'update', (select sd.terakhir from public.stok_update sd where sd.store_id = st.id and sd.tanggal = p_tanggal),
+                   'pc', (select coalesce(jsonb_agg(pp.nama order by pp.nama), '[]'::jsonb) from public.profiles pp
+                           where pp.store_id = st.id and pp.role = 'pc' and pp.aktif))
+                 order by a.nama, st.nama), '[]'::jsonb)
+                 from public.stores st join public.areas a on a.id = st.area_id where st.id in (select id from toko))),
+    'per_sales', (select coalesce(jsonb_agg(x order by coalesce((x->>'unit')::numeric / nullif((x->>'target_unit')::numeric, 0), -1) desc, (x->>'value')::numeric desc), '[]'::jsonb) from (
+        select jsonb_build_object(
+          'sales_id', a.sales_id,
+          'sales', (select nama from public.profiles where id = a.sales_id),
+          'area', string_agg(distinct a.nama, ', '),
+          'trainer', (select p.nama from public.trainer_sales ts join public.profiles p on p.id = ts.trainer_id where ts.sales_id = a.sales_id),
+          'unit', coalesce((select sum(qty) from s join public.stores st on st.id = s.store_id join public.areas aa on aa.id = st.area_id
+                             where (s.tipe = 'HP' or (s.tipe = 'IOT' and s.harga >= 2000000)) and aa.sales_id is not distinct from a.sales_id), 0),
+          'value', coalesce((select sum(subtotal) from s join public.stores st on st.id = s.store_id join public.areas aa on aa.id = st.area_id
+                              where (s.tipe = 'HP' or (s.tipe = 'IOT' and s.harga >= 2000000)) and aa.sales_id is not distinct from a.sales_id), 0),
+          'target_unit', coalesce((select nilai from tgt_sales t where t.jenis = 'unit' and t.sales_id is not distinct from a.sales_id), 0),
+
+          'target_value', coalesce((select nilai from tgt_sales t where t.jenis = 'value' and t.sales_id is not distinct from a.sales_id), 0),
+
+          'fokus', coalesce((select sum(qty) from s join public.stores st on st.id = s.store_id join public.areas aa on aa.id = st.area_id
+                              where s.fokus is not null and aa.sales_id is not distinct from a.sales_id), 0),
+          'target_fokus', coalesce((select nilai from tgt_sales t where t.jenis = 'fokus' and t.sales_id is not distinct from a.sales_id), 0),
+
+          'iot', coalesce((select sum(qty) from s join public.stores st on st.id = s.store_id join public.areas aa on aa.id = st.area_id
+                            where s.tipe = 'IOT' and aa.sales_id is not distinct from a.sales_id), 0),
+          'target_iot', coalesce((select nilai from tgt_sales t where t.jenis = 'iot' and t.sales_id is not distinct from a.sales_id), 0),
+
+          'nosell', coalesce((select sum(n.nosell) from pc_ns n join public.stores st on st.id = n.store_id join public.areas aa on aa.id = st.area_id
+                               where aa.sales_id is not distinct from a.sales_id), 0),
+          'toko', count(distinct st0.id),
+          'pc', (select count(*) from pc join public.stores st on st.id = pc.store_id join public.areas aa on aa.id = st.area_id
+                  where aa.sales_id is not distinct from a.sales_id)) as x
+          from public.stores st0 join public.areas a on a.id = st0.area_id
+         where st0.id in (select id from toko)
+         group by a.sales_id) y),
+    'per_trainer', (select coalesce(jsonb_agg(x order by coalesce((x->>'unit')::numeric / nullif((x->>'target_unit')::numeric, 0), -1) desc, (x->>'value')::numeric desc), '[]'::jsonb) from (
+        select jsonb_build_object(
+          'trainer_id', tt.trainer_id,
+          'trainer', (select nama from public.profiles where id = tt.trainer_id),
+          'sales', (select string_agg(p.nama, ', ' order by p.nama) from public.trainer_sales x join public.profiles p on p.id = x.sales_id
+                     where x.trainer_id = tt.trainer_id),
+          'unit', coalesce((select sum(qty) from s where (s.tipe = 'HP' or (s.tipe = 'IOT' and s.harga >= 2000000)) and s.store_id in (select store_id from tt_toko where trainer_id = tt.trainer_id)), 0),
+          'value', coalesce((select sum(subtotal) from s where (s.tipe = 'HP' or (s.tipe = 'IOT' and s.harga >= 2000000)) and s.store_id in (select store_id from tt_toko where trainer_id = tt.trainer_id)), 0),
+          'fokus', coalesce((select sum(qty) from s where s.fokus is not null and s.store_id in (select store_id from tt_toko where trainer_id = tt.trainer_id)), 0),
+          'target_unit', coalesce((select sum(nilai) from tgt_sales t where t.jenis = 'unit' and t.sales_id in (select sales_id from public.trainer_sales where trainer_id = tt.trainer_id)), 0),
+          'target_value', coalesce((select sum(nilai) from tgt_sales t where t.jenis = 'value' and t.sales_id in (select sales_id from public.trainer_sales where trainer_id = tt.trainer_id)), 0),
+          'target_fokus', coalesce((select sum(nilai) from tgt_sales t where t.jenis = 'fokus' and t.sales_id in (select sales_id from public.trainer_sales where trainer_id = tt.trainer_id)), 0),
+          'iot', coalesce((select sum(qty) from s where s.tipe = 'IOT' and s.store_id in (select store_id from tt_toko where trainer_id = tt.trainer_id)), 0),
+          'target_iot', coalesce((select sum(nilai) from tgt_sales t where t.jenis = 'iot' and t.sales_id in (select sales_id from public.trainer_sales where trainer_id = tt.trainer_id)), 0),
+          'nosell', coalesce((select sum(n.nosell) from pc_ns n where n.store_id in (select store_id from tt_toko where trainer_id = tt.trainer_id)), 0),
+          'toko', (select count(*) from tt_toko where trainer_id = tt.trainer_id),
+          'pc', (select count(*) from pc where pc.store_id in (select store_id from tt_toko where trainer_id = tt.trainer_id))) as x
+          from (select distinct trainer_id from tt_toko) tt) y),
+    'per_pc', (select coalesce(jsonb_agg(x order by coalesce((x->>'unit')::numeric / nullif((x->>'target_unit')::numeric, 0), -1) desc, (x->>'value')::numeric desc, x->>'pc'), '[]'::jsonb) from (
+        select jsonb_build_object(
+          'pc_id', pc.id, 'pc', pc.nama, 'store_id', pc.store_id, 'toko', st.nama, 'libur', pc.libur,
+          'unit', coalesce((select sum(qty) from s where s.pc_id = pc.id and (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0),
+          'value', coalesce((select sum(subtotal) from s where s.pc_id = pc.id and (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0),
+          'unit_hari', coalesce((select sum(qty) from h where h.pc_id = pc.id and (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0),
+          'iot', coalesce((select sum(qty) from s where s.pc_id = pc.id and tipe = 'IOT'), 0),
+          'nosell', (select nosell from pc_ns where pc_ns.id = pc.id),
+          'iot_hari', coalesce((select sum(qty) from h where h.pc_id = pc.id and tipe = 'IOT'), 0),
+          'nosell_hari', exists (select 1 from public.checkins c where c.pc_id = pc.id and c.tanggal = p_tanggal and c.modul = 'penjualan'),
+          'stok_hari', exists (select 1 from public.stok_update u where u.store_id = pc.store_id and u.tanggal = p_tanggal),
+          'target_unit', (select nilai from public.pc_targets where pc_id = pc.id and bulan = v_bulan and jenis = 'unit'),
+          'target_value', (select nilai from public.pc_targets where pc_id = pc.id and bulan = v_bulan and jenis = 'value'),
+          'laporan_pada', (select dikirim_pada from public.daily_reports d where d.pc_id = pc.id and d.tanggal = p_tanggal),
+          -- Keaktifan memakai aplikasi bulan ini: jumlah hari PC kirim laporan / input penjualan / tandai NOSELL
+          'hari_aktif', (select count(distinct z.tgl) from (
+              select d.tanggal as tgl from public.daily_reports d where d.pc_id = pc.id and d.tanggal between v_bulan and p_tanggal
+              union select s.tanggal from s where s.pc_id = pc.id
+              union select c.tanggal from public.checkins c where c.pc_id = pc.id and c.tanggal between v_bulan and p_tanggal) z),
+          'target_iot', (select nilai from public.pc_targets where pc_id = pc.id and bulan = v_bulan and jenis = 'iot'),
+          'last_seen', pp.last_seen, 'logged_in', pp.logged_in, 'sudah_daftar', pp.auth_uid is not null) as x
+          from pc join public.stores st on st.id = pc.store_id join public.profiles pp on pp.id = pc.id) y)
+  ) into r;
+  return r;
+end $$;
+
+create or replace function public.kalender_penjualan(p_bulan date, p_sales uuid default null, p_store int default null,
+                                                     p_pc uuid default null, p_trainer uuid default null) returns jsonb
+language sql stable security definer set search_path = public as $$
+  with toko as (select public.toko_filter(p_sales, p_store, p_pc, p_trainer) as id),
+  pcs as (select public.pc_filter(p_sales, p_store, p_pc, p_trainer) as id),
+  hari as (
+    select generate_series(date_trunc('month', p_bulan)::date,
+                           (date_trunc('month', p_bulan) + interval '1 month - 1 day')::date,
+                           interval '1 day')::date as tanggal
+  )
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'tanggal', h.tanggal,
+           'unit', coalesce((select sum(qty) from public.sales s where s.tanggal = h.tanggal and (s.tipe = 'HP' or (s.tipe = 'IOT' and s.harga >= 2000000))
+                               and s.pc_id in (select id from pcs)), 0),
+           'value', coalesce((select sum(subtotal) from public.sales s where s.tanggal = h.tanggal and (s.tipe = 'HP' or (s.tipe = 'IOT' and s.harga >= 2000000))
+                                and s.pc_id in (select id from pcs)), 0),
+           'iot', coalesce((select sum(qty) from public.sales s where s.tanggal = h.tanggal and s.tipe = 'IOT'
+                              and s.pc_id in (select id from pcs)), 0),
+           'kompetitor', coalesce((select sum(unit) from public.competitor_sales c where c.tanggal = h.tanggal
+                                     and c.store_id in (select id from toko)), 0),
+           'lapor', (select count(*) from public.daily_reports d where d.tanggal = h.tanggal and d.pc_id in (select id from pcs)),
+           'off', p_pc is not null and exists (select 1 from public.pc_day_status d where d.tanggal = h.tanggal and d.pc_id = p_pc),
+           'libur', (select d.status from public.pc_day_status d where p_pc is not null and d.tanggal = h.tanggal and d.pc_id = p_pc),
+           'nosell', (select count(*) from public.checkins c where c.tanggal = h.tanggal and c.modul = 'penjualan'
+                        and c.pc_id in (select id from pcs)),
+           'nihil', p_pc is not null and exists (select 1 from public.checkins c where c.tanggal = h.tanggal
+                                                    and c.modul = 'penjualan' and c.pc_id = p_pc)
+         ) order by h.tanggal), '[]'::jsonb)
+    from hari h
+$$;
 
 grant execute on function public.terapkan_kpi_semua(uuid, date) to authenticated;
 

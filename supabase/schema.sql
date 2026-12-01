@@ -1779,16 +1779,16 @@ begin
                         from public.pc_target_harian t where t.pc_id = p_pc and t.tanggal = p_tanggal),
     'hari_akhir', extract(day from v_akhir)::int,
     'hari', jsonb_build_object(
-      'unit', coalesce((select sum(qty) from h where tipe = 'HP'), 0),
-      'value', coalesce((select sum(subtotal) from h where tipe = 'HP'), 0),
+      'unit', coalesce((select sum(qty) from h where (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0),
+      'value', coalesce((select sum(subtotal) from h where (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0),
       'fokus', coalesce((select sum(qty) from h where fokus is not null), 0),
       'iot', coalesce((select sum(qty) from h where tipe = 'IOT'), 0),
       'iot_value', coalesce((select sum(subtotal) from h where tipe = 'IOT'), 0),
       'kompetitor', coalesce((select sum(unit) from k where tanggal = p_tanggal), 0),
       'toko_unit', coalesce((select sum(qty) from ts where tanggal = p_tanggal), 0)),
     'bulan', jsonb_build_object(
-      'unit', coalesce((select sum(qty) from s where tipe = 'HP'), 0),
-      'value', coalesce((select sum(subtotal) from s where tipe = 'HP'), 0),
+      'unit', coalesce((select sum(qty) from s where (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0),
+      'value', coalesce((select sum(subtotal) from s where (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0),
       'fokus', coalesce((select sum(qty) from s where fokus is not null), 0),
       'iot', coalesce((select sum(qty) from s where tipe = 'IOT'), 0),
       'iot_value', coalesce((select sum(subtotal) from s where tipe = 'IOT'), 0),
@@ -1908,14 +1908,14 @@ begin
   )
   select jsonb_build_object(
     'hari', jsonb_build_object(
-      'unit', coalesce((select sum(qty) from h where tipe = 'HP'), 0),
-      'value', coalesce((select sum(subtotal) from h where tipe = 'HP'), 0),
+      'unit', coalesce((select sum(qty) from h where (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0),
+      'value', coalesce((select sum(subtotal) from h where (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0),
       'fokus', coalesce((select sum(qty) from h where fokus is not null), 0),
       'iot', coalesce((select sum(qty) from h where tipe = 'IOT'), 0),
       'iot_value', coalesce((select sum(subtotal) from h where tipe = 'IOT'), 0)),
     'bulan', jsonb_build_object(
-      'unit', coalesce((select sum(qty) from s where tipe = 'HP'), 0),
-      'value', coalesce((select sum(subtotal) from s where tipe = 'HP'), 0),
+      'unit', coalesce((select sum(qty) from s where (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0),
+      'value', coalesce((select sum(subtotal) from s where (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0),
       'fokus', coalesce((select sum(qty) from s where fokus is not null), 0),
       'iot', coalesce((select sum(qty) from s where tipe = 'IOT'), 0),
       'iot_value', coalesce((select sum(subtotal) from s where tipe = 'IOT'), 0)),
@@ -1931,7 +1931,7 @@ begin
       'pc_bertugas', (select count(*) from bertugas),
       'pc_menjual', (select count(distinct pc_id) from h where pc_id in (select id from bertugas)),
       'pc_total', (select count(*) from pc),
-      'unit_bulan', coalesce((select sum(qty) from s where tipe = 'HP'), 0)),
+      'unit_bulan', coalesce((select sum(qty) from s where (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0)),
     'laporan', jsonb_build_object(
       'wajib', (select count(*) from bertugas),
       'sudah', (select count(*) from public.daily_reports d where d.tanggal = p_tanggal and d.pc_id in (select id from bertugas)),
@@ -1955,9 +1955,9 @@ begin
           'area', string_agg(distinct a.nama, ', '),
           'trainer', (select p.nama from public.trainer_sales ts join public.profiles p on p.id = ts.trainer_id where ts.sales_id = a.sales_id),
           'unit', coalesce((select sum(qty) from s join public.stores st on st.id = s.store_id join public.areas aa on aa.id = st.area_id
-                             where s.tipe = 'HP' and aa.sales_id is not distinct from a.sales_id), 0),
+                             where (s.tipe = 'HP' or (s.tipe = 'IOT' and s.harga >= 2000000)) and aa.sales_id is not distinct from a.sales_id), 0),
           'value', coalesce((select sum(subtotal) from s join public.stores st on st.id = s.store_id join public.areas aa on aa.id = st.area_id
-                              where s.tipe = 'HP' and aa.sales_id is not distinct from a.sales_id), 0),
+                              where (s.tipe = 'HP' or (s.tipe = 'IOT' and s.harga >= 2000000)) and aa.sales_id is not distinct from a.sales_id), 0),
           'target_unit', coalesce((select nilai from tgt_sales t where t.jenis = 'unit' and t.sales_id is not distinct from a.sales_id), 0),
 
           'target_value', coalesce((select nilai from tgt_sales t where t.jenis = 'value' and t.sales_id is not distinct from a.sales_id), 0),
@@ -1984,8 +1984,8 @@ begin
           'trainer', (select nama from public.profiles where id = tt.trainer_id),
           'sales', (select string_agg(p.nama, ', ' order by p.nama) from public.trainer_sales x join public.profiles p on p.id = x.sales_id
                      where x.trainer_id = tt.trainer_id),
-          'unit', coalesce((select sum(qty) from s where s.tipe = 'HP' and s.store_id in (select store_id from tt_toko where trainer_id = tt.trainer_id)), 0),
-          'value', coalesce((select sum(subtotal) from s where s.tipe = 'HP' and s.store_id in (select store_id from tt_toko where trainer_id = tt.trainer_id)), 0),
+          'unit', coalesce((select sum(qty) from s where (s.tipe = 'HP' or (s.tipe = 'IOT' and s.harga >= 2000000)) and s.store_id in (select store_id from tt_toko where trainer_id = tt.trainer_id)), 0),
+          'value', coalesce((select sum(subtotal) from s where (s.tipe = 'HP' or (s.tipe = 'IOT' and s.harga >= 2000000)) and s.store_id in (select store_id from tt_toko where trainer_id = tt.trainer_id)), 0),
           'fokus', coalesce((select sum(qty) from s where s.fokus is not null and s.store_id in (select store_id from tt_toko where trainer_id = tt.trainer_id)), 0),
           'target_unit', coalesce((select sum(nilai) from tgt_sales t where t.jenis = 'unit' and t.sales_id in (select sales_id from public.trainer_sales where trainer_id = tt.trainer_id)), 0),
           'target_value', coalesce((select sum(nilai) from tgt_sales t where t.jenis = 'value' and t.sales_id in (select sales_id from public.trainer_sales where trainer_id = tt.trainer_id)), 0),
@@ -1999,9 +1999,9 @@ begin
     'per_pc', (select coalesce(jsonb_agg(x order by coalesce((x->>'unit')::numeric / nullif((x->>'target_unit')::numeric, 0), -1) desc, (x->>'value')::numeric desc, x->>'pc'), '[]'::jsonb) from (
         select jsonb_build_object(
           'pc_id', pc.id, 'pc', pc.nama, 'store_id', pc.store_id, 'toko', st.nama, 'libur', pc.libur,
-          'unit', coalesce((select sum(qty) from s where s.pc_id = pc.id and tipe = 'HP'), 0),
-          'value', coalesce((select sum(subtotal) from s where s.pc_id = pc.id and tipe = 'HP'), 0),
-          'unit_hari', coalesce((select sum(qty) from h where h.pc_id = pc.id and tipe = 'HP'), 0),
+          'unit', coalesce((select sum(qty) from s where s.pc_id = pc.id and (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0),
+          'value', coalesce((select sum(subtotal) from s where s.pc_id = pc.id and (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0),
+          'unit_hari', coalesce((select sum(qty) from h where h.pc_id = pc.id and (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0),
           'iot', coalesce((select sum(qty) from s where s.pc_id = pc.id and tipe = 'IOT'), 0),
           'nosell', (select nosell from pc_ns where pc_ns.id = pc.id),
           'iot_hari', coalesce((select sum(qty) from h where h.pc_id = pc.id and tipe = 'IOT'), 0),
@@ -2095,9 +2095,9 @@ language sql stable security definer set search_path = public as $$
   )
   select coalesce(jsonb_agg(jsonb_build_object(
            'tanggal', h.tanggal,
-           'unit', coalesce((select sum(qty) from public.sales s where s.tanggal = h.tanggal and s.tipe = 'HP'
+           'unit', coalesce((select sum(qty) from public.sales s where s.tanggal = h.tanggal and (s.tipe = 'HP' or (s.tipe = 'IOT' and s.harga >= 2000000))
                                and s.pc_id in (select id from pcs)), 0),
-           'value', coalesce((select sum(subtotal) from public.sales s where s.tanggal = h.tanggal and s.tipe = 'HP'
+           'value', coalesce((select sum(subtotal) from public.sales s where s.tanggal = h.tanggal and (s.tipe = 'HP' or (s.tipe = 'IOT' and s.harga >= 2000000))
                                 and s.pc_id in (select id from pcs)), 0),
            'iot', coalesce((select sum(qty) from public.sales s where s.tanggal = h.tanggal and s.tipe = 'IOT'
                               and s.pc_id in (select id from pcs)), 0),
