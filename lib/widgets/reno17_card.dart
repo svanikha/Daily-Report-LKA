@@ -5,13 +5,26 @@ import '../utils.dart';
 
 /// Kartu PO & Sell out Reno 17 Series (produk fokus bulan ini).
 /// PC: pencapaian sendiri. Atasan: total cakupan + tabel per area Sales.
-class Reno17Card extends StatelessWidget {
+class Reno17Card extends StatefulWidget {
   final Map<String, dynamic> data;
   final Map<String, dynamic> target;
   final HariKerja hk;
   final VoidCallback? onTap;
   final String? labelTombol;
   const Reno17Card({super.key, required this.data, required this.target, required this.hk, this.onTap, this.labelTombol});
+
+  @override
+  State<Reno17Card> createState() => _Reno17CardState();
+}
+
+class _Reno17CardState extends State<Reno17Card> {
+  /// Ranking per area Sales: 'po' atau 'so' (sell out), tidak dijejerkan.
+  String _by = 'so';
+  Map<String, dynamic> get data => widget.data;
+  Map<String, dynamic> get target => widget.target;
+  HariKerja get hk => widget.hk;
+  VoidCallback? get onTap => widget.onTap;
+  String? get labelTombol => widget.labelTombol;
 
   String _pct(num a, num t) => t > 0 ? '${(a / t * 100).toStringAsFixed(0)}%' : '-';
 
@@ -35,6 +48,49 @@ class Reno17Card extends StatelessWidget {
             style: TextStyle(fontSize: 11, color: Colors.indigo.shade400, fontWeight: FontWeight.w600)),
         if (hari > 0) Text('+${angka(hari)} hari ini', style: const TextStyle(fontSize: 11)),
       ]),
+    );
+  }
+
+  /// Tabel ranking area Sales untuk satu ukuran (PO atau Sell out), urut % target tertinggi.
+  Widget _rankingSales(List<Map<String, dynamic>> perSales) {
+    final k = _by, kt = _by == 'po' ? 'target_po' : 'target_so';
+    num pct(Map<String, dynamic> s) => toNum(s[kt]) > 0 ? toNum(s[k]) / toNum(s[kt]) * 100 : -1;
+    final urut = [...perSales]..sort((a, b) {
+        final c = pct(b).compareTo(pct(a));
+        return c != 0 ? c : toNum(b[k]).compareTo(toNum(a[k]));
+      });
+    Color warna(Map<String, dynamic> s) =>
+        toNum(s[kt]) <= 0 ? Colors.blueGrey : (pct(s) >= hk.timegone ? Colors.green.shade700 : Colors.red.shade700);
+    const st = TextStyle(fontSize: 12);
+    return Table(
+      columnWidths: const {0: FixedColumnWidth(26), 1: FlexColumnWidth(2.4)},
+      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+      children: [
+        TableRow(
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Colors.grey.shade400))),
+          children: [
+            for (final h in ['#', 'Area · Sales', _by == 'po' ? 'PO' : 'Sell out', 'Target', '%', 'Est.'])
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Text(h, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+              ),
+          ],
+        ),
+        for (var i = 0; i < urut.length; i++)
+          TableRow(children: [
+            Text('${i + 1}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Text('${urut[i]['area']}\n${urut[i]['sales'] ?? '-'}', textAlign: TextAlign.center, style: st),
+            ),
+            Text(angka(toNum(urut[i][k])), textAlign: TextAlign.center, style: st.copyWith(fontWeight: FontWeight.bold)),
+            Text(toNum(urut[i][kt]) > 0 ? angka(toNum(urut[i][kt])) : '-', textAlign: TextAlign.center, style: st),
+            Text(_pct(toNum(urut[i][k]), toNum(urut[i][kt])),
+                textAlign: TextAlign.center, style: st.copyWith(fontWeight: FontWeight.bold, color: warna(urut[i]))),
+            Text(angka(hk.estimasi(toNum(urut[i][k])).round()),
+                textAlign: TextAlign.center, style: st.copyWith(color: Colors.indigo.shade400)),
+          ]),
+      ],
     );
   }
 
@@ -77,35 +133,22 @@ class Reno17Card extends StatelessWidget {
           ],
           if (perSales.length > 1) ...[
             const SizedBox(height: 10),
-            const Text('Per area Sales', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: DataTable(
-                headingRowHeight: 32,
-                dataRowMinHeight: 30,
-                dataRowMaxHeight: 40,
-                columnSpacing: 14,
-                horizontalMargin: 4,
-                headingTextStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-                columns: const [
-                  DataColumn(label: Text('Area · Sales')),
-                  DataColumn(label: Text('PO'), numeric: true),
-                  DataColumn(label: Text('% PO'), numeric: true),
-                  DataColumn(label: Text('Sell out'), numeric: true),
-                  DataColumn(label: Text('% SO'), numeric: true),
+            Row(children: [
+              const Expanded(
+                  child: Text('Ranking per area Sales', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold))),
+              SegmentedButton<String>(
+                showSelectedIcon: false,
+                style: const ButtonStyle(visualDensity: VisualDensity.compact, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                segments: const [
+                  ButtonSegment(value: 'po', label: Text('By PO', style: TextStyle(fontSize: 12))),
+                  ButtonSegment(value: 'so', label: Text('By Sell out', style: TextStyle(fontSize: 12))),
                 ],
-                rows: [
-                  for (final s in perSales)
-                    DataRow(cells: [
-                      DataCell(Text('${s['area']} · ${s['sales'] ?? '-'}', style: const TextStyle(fontSize: 12))),
-                      DataCell(Text(angka(toNum(s['po'])))),
-                      DataCell(Text(_pct(toNum(s['po']), toNum(s['target_po'])))),
-                      DataCell(Text(angka(toNum(s['so'])))),
-                      DataCell(Text(_pct(toNum(s['so']), toNum(s['target_so'])))),
-                    ]),
-                ],
+                selected: {_by},
+                onSelectionChanged: (v) => setState(() => _by = v.first),
               ),
-            ),
+            ]),
+            const SizedBox(height: 4),
+            _rankingSales(perSales),
           ],
           if (onTap != null) ...[
             const SizedBox(height: 8),

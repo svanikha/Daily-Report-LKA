@@ -243,13 +243,15 @@ class PeringkatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final urut = [...rows]..sort(urutCapai);
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          judulKartu(context, Icons.leaderboard, judul, sub: 'Urut value HP bulan ini · ketuk untuk detail'),
-          if (rows.isEmpty) const Padding(padding: EdgeInsets.all(8), child: Text('Belum ada data')),
-          for (var i = 0; i < rows.length; i++) _row(context, i + 1, rows[i]),
+          judulKartu(context, Icons.leaderboard, judul,
+              sub: 'Ranking rata-rata % target Unit, Value & Tipe fokus · ketuk untuk detail'),
+          if (urut.isEmpty) const Padding(padding: EdgeInsets.all(8), child: Text('Belum ada data')),
+          for (var i = 0; i < urut.length; i++) _row(context, i + 1, urut[i]),
         ]),
       ),
     );
@@ -396,18 +398,13 @@ class _PencapaianStatusPcCardState extends State<PencapaianStatusPcCard> {
       toNum(p['unit_hari']) + toNum(p['iot_hari']) > 0 || p['nosell_hari'] == true;
   static bool _lengkap(Map<String, dynamic> p) => p['libur'] != null || (_lapor(p) && _stok(p) && _jual(p));
 
-  /// Persentase pencapaian unit HP terhadap target (-1 jika target belum ada).
-  static num _capai(Map<String, dynamic> p) =>
-      toNum(p['target_unit']) > 0 ? toNum(p['unit']) / toNum(p['target_unit']) : -1;
 
   @override
   Widget build(BuildContext context) {
     // Urut persentase achievement tertinggi, lalu value
     final list = [...widget.pcs]..sort((a, b) {
-        final k = _capai(b).compareTo(_capai(a));
-        if (k != 0) return k;
-        final v = toNum(b['value']).compareTo(toNum(a['value']));
-        return v != 0 ? v : '${a['pc']}'.compareTo('${b['pc']}');
+        final k = urutCapai(a, b);
+        return k != 0 ? k : '${a['pc']}'.compareTo('${b['pc']}');
       });
     final kurang = list.where((p) => !_lengkap(p)).length;
     final tampil = _semua ? list : list.take(10).toList();
@@ -416,7 +413,7 @@ class _PencapaianStatusPcCardState extends State<PencapaianStatusPcCard> {
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           judulKartu(context, Icons.groups, 'Pencapaian & status PC',
-              sub: 'Urut % achievement unit HP tertinggi · ketuk untuk detail',
+              sub: 'Ranking rata-rata % target Unit, Value & Tipe fokus · ketuk untuk detail',
               trailing: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Text('$kurang/${list.length}',
                     style: TextStyle(

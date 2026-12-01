@@ -166,3 +166,21 @@ class PcHari {
 String labelLibur(String status) => switch (status) { 'izin' => 'IZIN', 'sakit' => 'SAKIT', _ => 'OFFDAY' };
 
 String jamMenit(DateTime d) => '${d.hour.toString().padLeft(2, '0')}.${d.minute.toString().padLeft(2, '0')}';
+
+/// Skor ranking pencapaian (PC / Sales / Trainer): rata-rata % capai terhadap target
+/// Unit, Value, dan Tipe fokus (hanya yang punya target). -1 jika belum ada target sama sekali.
+num skorCapai(Map<String, dynamic> r) {
+  final p = <num>[
+    for (final k in const ['unit', 'value', 'fokus'])
+      if (toNum(r['target_$k']) > 0) toNum(r[k]) / toNum(r['target_$k']) * 100,
+  ];
+  return p.isEmpty ? -1 : p.reduce((a, b) => a + b) / p.length;
+}
+
+/// Urutan ranking: skor % tertinggi, lalu value, lalu unit.
+int urutCapai(Map<String, dynamic> a, Map<String, dynamic> b) {
+  final k = skorCapai(b).compareTo(skorCapai(a));
+  if (k != 0) return k;
+  final v = toNum(b['value']).compareTo(toNum(a['value']));
+  return v != 0 ? v : toNum(b['unit']).compareTo(toNum(a['unit']));
+}

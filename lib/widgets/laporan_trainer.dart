@@ -217,7 +217,15 @@ class _GambarLaporan extends StatelessWidget {
     final under10 = pcs.where((p) => toNum(p['unit']) > 0 && toNum(p['unit']) < 10).toList();
     final nol = pcs.where((p) => toNum(p['unit']) == 0).toList();
     final varian = asList(r['varian']);
-    final perSales = asList(r['per_sales']);
+    // Ranking area Sales: % Sell out tertinggi, lalu % PO
+    num pc(Map<String, dynamic> s, String k, String kt) => toNum(s[kt]) > 0 ? toNum(s[k]) / toNum(s[kt]) : -1;
+    final perSales = asList(r['per_sales'])
+      ..sort((a, b) {
+        final c = pc(b, 'so', 'target_so').compareTo(pc(a, 'so', 'target_so'));
+        if (c != 0) return c;
+        final p = pc(b, 'po', 'target_po').compareTo(pc(a, 'po', 'target_po'));
+        return p != 0 ? p : toNum(b['so']).compareTo(toNum(a['so']));
+      });
 
     return Container(
       width: 380,
