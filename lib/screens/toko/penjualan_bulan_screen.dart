@@ -47,7 +47,7 @@ class _PenjualanBulanScreenState extends State<PenjualanBulanScreen> {
       final akhir = DateTime(_bulan.year, _bulan.month + 1, 0);
       _rows = asList(await Session.db
           .from('sales')
-          .select('id,tipe,product_id,grup,nama_produk,qty,harga,subtotal,metode,cara_bayar,kategori_user,tanggal,created_at')
+          .select('id,tipe,product_id,grup,fokus,nama_produk,qty,harga,subtotal,metode,cara_bayar,kategori_user,tanggal,created_at')
           .eq('pc_id', t.pcId)
           .gte('tanggal', ymd(_bulan))
           .lte('tanggal', ymd(akhir))
@@ -103,7 +103,7 @@ class _PenjualanBulanScreenState extends State<PenjualanBulanScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final list = _rows.where((r) => _tipe == null || r['tipe'] == _tipe).toList();
+    final list = _rows.where((r) => _tipe == null || (_tipe == 'FOKUS' ? r['fokus'] != null : r['tipe'] == _tipe)).toList();
     final unitHp = list.where((r) => r['tipe'] == 'HP').fold<num>(0, (a, r) => a + toNum(r['qty']));
     final unitIot = list.where((r) => r['tipe'] == 'IOT').fold<num>(0, (a, r) => a + toNum(r['qty']));
     final value = list.fold<num>(0, (a, r) => a + toNum(r['subtotal']));
@@ -145,6 +145,7 @@ class _PenjualanBulanScreenState extends State<PenjualanBulanScreen> {
                 ButtonSegment(value: 'Semua', label: Text('Semua')),
                 ButtonSegment(value: 'HP', label: Text('HP'), icon: Icon(Icons.smartphone)),
                 ButtonSegment(value: 'IOT', label: Text('IoT'), icon: Icon(Icons.watch)),
+                ButtonSegment(value: 'FOKUS', label: Text('Fokus'), icon: Icon(Icons.star)),
               ],
               selected: {_tipe ?? 'Semua'},
               onSelectionChanged: (s) => setState(() => _tipe = s.first == 'Semua' ? null : s.first),

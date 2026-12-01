@@ -66,6 +66,7 @@ class SellOutCard extends StatelessWidget {
   /// Ketuk kotak HP / IoT (misal membuka riwayat penjualan).
   final VoidCallback? onTapHp;
   final VoidCallback? onTapIot;
+  final VoidCallback? onTapFokus;
   const SellOutCard(
       {super.key,
       required this.hari,
@@ -74,7 +75,8 @@ class SellOutCard extends StatelessWidget {
       required this.hk,
       this.judul,
       this.onTapHp,
-      this.onTapIot});
+      this.onTapIot,
+      this.onTapFokus});
 
   @override
   Widget build(BuildContext context) {
@@ -88,7 +90,7 @@ class SellOutCard extends StatelessWidget {
         [
           _Metrik('Unit HP', toNum(bulan['unit']), toNum(target['unit']), toNum(hari['unit']), unit, hk, onTap: onTapHp),
           _Metrik('Value HP', toNum(bulan['value']), toNum(target['value']), toNum(hari['value']), rupiahSingkat, hk, onTap: onTapHp),
-          _Metrik('Tipe fokus', toNum(bulan['fokus']), toNum(target['fokus']), toNum(hari['fokus']), unit, hk),
+          _Metrik('Tipe fokus', toNum(bulan['fokus']), toNum(target['fokus']), toNum(hari['fokus']), unit, hk, onTap: onTapFokus),
         ],
       ),
       _section(

@@ -298,6 +298,7 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
           judul: judul,
           onTapHp: () => _riwayat('HP'),
           onTapIot: () => _riwayat('IOT'),
+          onTapFokus: () => _riwayat('FOKUS'),
         ),
         MuatSaatDiketuk(
             id: 'atasan-kt',

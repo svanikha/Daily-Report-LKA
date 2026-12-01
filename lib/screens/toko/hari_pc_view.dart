@@ -193,6 +193,7 @@ class HariPcViewState extends State<HariPcView> {
             hk: hk,
             onTapHp: () => _open(PenjualanBulanScreen(toko: t, tipe: 'HP')),
             onTapIot: () => _open(PenjualanBulanScreen(toko: t, tipe: 'IOT')),
+            onTapFokus: () => _open(PenjualanBulanScreen(toko: t, tipe: 'FOKUS')),
           ),
           // Insentif harian di akun PC; estimasi gaji di PC & atasan (lihat profil PC)
           if (me.isPc) InsentifHariCard(key: ValueKey('ins-${t.pcId}-${t.tgl}-$_rev'), pcId: t.pcId, tanggal: t.tanggal),

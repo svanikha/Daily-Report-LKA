@@ -264,10 +264,10 @@ class _RiwayatPenjualanScreenState extends State<RiwayatPenjualanScreen> {
   bool _loading = true;
   String? _error;
   List<Map<String, dynamic>> _rows = [];
-  late String _filter = switch (widget.tipe) { 'HP' => 'HP', 'IOT' => 'IoT', _ => 'Semua' };
+  late String _filter = switch (widget.tipe) { 'HP' => 'HP', 'IOT' => 'IoT', 'FOKUS' => 'Tipe fokus', _ => 'Semua' };
   final Set<String> _buka = {};
 
-  static const _filters = ['Semua', 'HP', 'IoT', 'A Series', 'Reno Series', 'Find Series'];
+  static const _filters = ['Semua', 'HP', 'IoT', 'Tipe fokus', 'A Series', 'Reno Series', 'Find Series'];
 
   @override
   void initState() {
@@ -293,7 +293,7 @@ class _RiwayatPenjualanScreenState extends State<RiwayatPenjualanScreen> {
       final akhir = DateTime(_bulan.year, _bulan.month + 1, 0);
       var q = db
           .from('sales')
-          .select('id,tanggal,tipe,grup,nama_produk,qty,subtotal,metode,cara_bayar,kategori_user,created_at,'
+          .select('id,tanggal,tipe,grup,fokus,nama_produk,qty,subtotal,metode,cara_bayar,kategori_user,created_at,'
               'stores!inner(nama,areas!inner(sales_id)),pc:profiles!sales_pc_id_fkey(nama)')
           .gte('tanggal', ymd(_bulan))
           .lte('tanggal', ymd(akhir));
@@ -324,6 +324,7 @@ class _RiwayatPenjualanScreenState extends State<RiwayatPenjualanScreen> {
         'Semua' => true,
         'HP' => r['tipe'] == 'HP',
         'IoT' => r['tipe'] == 'IOT',
+        'Tipe fokus' => r['fokus'] != null,
         _ => _grupDari(r) == _filter,
       };
 
