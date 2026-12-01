@@ -143,7 +143,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ? ErrorRetry(error: 'Tidak bisa terhubung ke server.\n$_loadError', onRetry: _load)
                 : ListView(padding: const EdgeInsets.all(24), children: [
                     const SizedBox(height: 24),
-                    const Icon(Icons.assignment_turned_in, size: 64, color: brandGreen),
+                    const Icon(Icons.assignment_turned_in, size: 64, color: renoBlue),
                     const SizedBox(height: 8),
                     Text(
                       'Daily Report LKA',
