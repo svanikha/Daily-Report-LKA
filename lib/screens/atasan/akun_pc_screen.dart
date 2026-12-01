@@ -22,6 +22,9 @@ class _AkunPcScreenState extends State<AkunPcScreen> {
   bool _busy = false;
   String? _error;
   List<Map<String, dynamic>> _stores = [];
+
+  /// Semua toko aktif di semua area: tujuan pindah PC (boleh pindah area / pindah Trainer).
+  List<Map<String, dynamic>> _semuaToko = [];
   List<Map<String, dynamic>> _pcs = [];
   List<Map<String, dynamic>> _sales = []; // Trainer: Sales yang dipegang
 
@@ -43,7 +46,11 @@ class _AkunPcScreenState extends State<AkunPcScreen> {
       final res = await Future.wait<dynamic>([
         muatToko(),
         db.from('profiles').select('id,nama,store_id,aktif,auth_uid,last_seen,last_login,logged_in').eq('role', 'pc').order('nama'),
+        db.from('stores').select('id,nama,areas(nama)').eq('aktif', true),
       ]);
+      _semuaToko = [
+        for (final s in asList(res[2])) {'id': s['id'], 'nama': s['nama'], 'area': asMap(s['areas'])['nama'] ?? ''},
+      ]..sort((a, b) => '${a['area']} ${a['nama']}'.compareTo('${b['area']} ${b['nama']}'));
       _stores = res[0] as List<Map<String, dynamic>>;
       final ids = _stores.map((s) => toNum(s['id']).toInt()).toSet();
       _pcs = asList(res[1]).where((p) => ids.contains(toNum(p['store_id']).toInt())).toList();
@@ -81,7 +88,7 @@ class _AkunPcScreenState extends State<AkunPcScreen> {
               isExpanded: true,
               decoration: const InputDecoration(labelText: 'Toko *'),
               items: [
-                for (final s in _stores)
+                for (final s in (pc == null ? _stores : _semuaToko))
                   DropdownMenuItem(
                     value: toNum(s['id']).toInt(),
                     child: Text('${s['nama']} · ${s['area'] ?? ''}', overflow: TextOverflow.ellipsis),
@@ -91,7 +98,7 @@ class _AkunPcScreenState extends State<AkunPcScreen> {
             ),
             if (pc != null) ...[
               const SizedBox(height: 8),
-              Text('Pindah toko: data penjualan lama tetap tercatat di toko lama.',
+              Text('Pindah toko bisa ke area mana pun (ikut Sales & Trainer area itu). Data penjualan lama tetap tercatat di toko lama.',
                   style: Theme.of(ctx).textTheme.bodySmall),
             ],
           ]),

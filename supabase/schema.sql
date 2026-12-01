@@ -1475,8 +1475,8 @@ declare
 begin
   if coalesce(trim(p_nama), '') = '' then raise exception 'Nama PC wajib diisi'; end if;
   if not exists (select 1 from public.stores where id = p_store and aktif) then raise exception 'Toko tidak ditemukan'; end if;
-  if not public.can_manage_store(p_store) then raise exception 'Toko ini di luar cakupan kamu'; end if;
   if p_id is null then
+    if not public.can_manage_store(p_store) then raise exception 'Toko ini di luar cakupan kamu'; end if;
     insert into public.profiles (nama, role, store_id, email)
     values (trim(p_nama), 'pc', p_store, public.email_baru('pc'))
     returning id into v_id;
@@ -1485,6 +1485,8 @@ begin
   select * into v from public.profiles where id = p_id;
   if v.id is null or v.role <> 'pc' then raise exception 'Akun PC tidak ditemukan'; end if;
   if not public.can_manage_store(v.store_id) then raise exception 'PC ini di luar cakupan kamu'; end if;
+  -- Pindah toko boleh ke area mana pun (PC pindah area / pindah Trainer)
+  if not public.is_pengubah() then raise exception 'Akses ditolak'; end if;
   if not coalesce(p_aktif, true) and v.auth_uid is not null then delete from auth.users where id = v.auth_uid; end if;
   update public.profiles
      set nama = trim(p_nama), store_id = p_store, aktif = coalesce(p_aktif, true),
@@ -1492,6 +1494,40 @@ begin
    where id = p_id;
   return p_id;
 end $$;
+
+-- Pindahkan toko ke area lain: stok toko dipetakan ke produk area baru (kode sama, lalu nama sama; jika tidak ada, disalin).
+-- Riwayat penjualan tetap utuh. Dipanggil oleh simpan_toko (MT) dan skrip SQL.
+create or replace function public.pindah_area_toko(p_store int, p_area int) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  v_lama int := (select area_id from public.stores where id = p_store);
+  p record;
+  v_baru int;
+begin
+  if v_lama is null then raise exception 'Toko tidak ditemukan'; end if;
+  if v_lama = p_area then return; end if;
+  if not exists (select 1 from public.areas where id = p_area) then raise exception 'Area tidak ditemukan'; end if;
+  for p in select pr.* from public.products pr
+            where pr.area_id = v_lama
+              and (exists (select 1 from public.stok k where k.store_id = p_store and k.product_id = pr.id)
+                   or exists (select 1 from public.stok_mutasi m where m.store_id = p_store and m.product_id = pr.id)) loop
+    v_baru := coalesce(
+      (select id from public.products where area_id = p_area and kode = p.kode),
+      (select id from public.products where area_id = p_area and tipe = p.tipe and nama = p.nama));
+    if v_baru is null then
+      insert into public.products (area_id, kode, tipe, nama, grup, harga, fokus, urutan, aktif)
+      values (p_area, p.kode, p.tipe, p.nama, p.grup, p.harga, p.fokus, p.urutan, p.aktif)
+      returning id into v_baru;
+    end if;
+    insert into public.stok (store_id, product_id, qty, updated_at)
+    select store_id, v_baru, qty, updated_at from public.stok where store_id = p_store and product_id = p.id
+    on conflict (store_id, product_id) do update set qty = public.stok.qty + excluded.qty;
+    delete from public.stok where store_id = p_store and product_id = p.id;
+    update public.stok_mutasi set product_id = v_baru where store_id = p_store and product_id = p.id;
+  end loop;
+  update public.stores set area_id = p_area where id = p_store;
+end $$;
+revoke execute on function public.pindah_area_toko(int, int) from public, anon, authenticated;
 
 -- Tambah toko (p_id null) atau ubah nama / aktif-nonaktif. Pindah area hanya MT.
 create or replace function public.simpan_toko(p_id int, p_nama text, p_area int, p_aktif boolean default true) returns int
@@ -1513,7 +1549,8 @@ begin
   if not coalesce(p_aktif, true) and exists (select 1 from public.profiles where store_id = p_id and role = 'pc' and aktif) then
     raise exception 'Pindahkan atau nonaktifkan PC di toko ini terlebih dahulu';
   end if;
-  update public.stores set nama = trim(p_nama), area_id = p_area, aktif = coalesce(p_aktif, true) where id = p_id;
+  if v.area_id <> p_area then perform public.pindah_area_toko(p_id, p_area); end if;
+  update public.stores set nama = trim(p_nama), aktif = coalesce(p_aktif, true) where id = p_id;
   return p_id;
 end $$;
 
