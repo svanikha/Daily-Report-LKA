@@ -39,7 +39,7 @@ class LaporanTrainerCard extends StatelessWidget {
         child: ListTile(
           leading: const Icon(Icons.assignment),
           title: const Text('Laporan Trainer', style: TextStyle(fontWeight: FontWeight.bold)),
-          subtitle: const Text('Gambar: pencapaian, estimasi, klasifikasi PC, Reno 17 Series'),
+          subtitle: const Text('Gambar: klasifikasi PC, pencapaian & estimasi, Reno 17, PC nosell / 0 unit / under 10'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LaporanTrainerScreen(data: data))),
         ),
@@ -122,25 +122,36 @@ class _GambarLaporan extends StatelessWidget {
   String _pct(num a, num t) => t > 0 ? '${(a / t * 100).toStringAsFixed(0)}%' : '-';
   Color _warna(num a, num t) => t <= 0 ? _ink : (a / t * 100 >= d.hk.timegone ? _hijau : _merah);
 
-  Widget _judul(String t) => Container(
+  /// Judul tabel: pita biru bernomor, teks putih rata tengah.
+  Widget _judul(String no, String t) => Container(
         width: double.infinity,
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
-        child: Text(t, style: const TextStyle(color: renoBlue, fontSize: 11.5, fontWeight: FontWeight.bold, letterSpacing: 1)),
+        margin: const EdgeInsets.fromLTRB(12, 14, 12, 0),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+        decoration: const BoxDecoration(color: renoBlue, borderRadius: BorderRadius.vertical(top: Radius.circular(6))),
+        child: Text('$no. $t',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 0.8)),
       );
 
-  /// Tabel rapi: baris pertama = judul kolom. [kanan] = indeks kolom rata kanan.
-  Widget _tabel(List<List<Object>> rows, {Map<int, TableColumnWidth>? lebar, Set<int> kanan = const {}}) {
-    TableRow row(List<Object> r, bool head) => TableRow(
-          decoration: BoxDecoration(color: head ? _head : null),
+  /// Tabel rapi: baris pertama = judul kolom; semua isi rata tengah.
+  Widget _tabel(List<List<Object>> rows, {Map<int, TableColumnWidth>? lebar}) {
+    TableRow row(List<Object> r, bool head, bool zebra) => TableRow(
+          decoration: BoxDecoration(color: head ? _head : (zebra ? const Color(0xFFF7F9FD) : null)),
           children: [
             for (var i = 0; i < r.length; i++)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-                child: r[i] is Widget
-                    ? r[i] as Widget
-                    : Text('${r[i]}',
-                        textAlign: kanan.contains(i) ? TextAlign.right : TextAlign.left,
-                        style: TextStyle(fontSize: 11, color: _ink, fontWeight: head ? FontWeight.bold : FontWeight.normal)),
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6),
+                child: Center(
+                  child: r[i] is Widget
+                      ? r[i] as Widget
+                      : Text('${r[i]}',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              fontSize: head ? 11 : 11.5,
+                              height: 1.35,
+                              color: head ? renoBlue : _ink,
+                              fontWeight: head || i == 0 ? FontWeight.bold : FontWeight.normal)),
+                ),
               ),
           ],
         );
@@ -150,13 +161,13 @@ class _GambarLaporan extends StatelessWidget {
         border: TableBorder.all(color: _garis, width: 0.8),
         columnWidths: lebar,
         defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-        children: [for (var i = 0; i < rows.length; i++) row(rows[i], i == 0)],
+        children: [for (var i = 0; i < rows.length; i++) row(rows[i], i == 0, i > 0 && i.isEven)],
       ),
     );
   }
 
   Widget _angka(String t, Color c, {bool tebal = true}) =>
-      Text(t, textAlign: TextAlign.right, style: TextStyle(fontSize: 11, color: c, fontWeight: tebal ? FontWeight.bold : null));
+      Text(t, textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, color: c, fontWeight: tebal ? FontWeight.bold : null));
 
   List<Object> _barisCapai(String label, num capai, num target, String Function(num) f) {
     final est = d.hk.estimasi(capai);
@@ -173,25 +184,25 @@ class _GambarLaporan extends StatelessWidget {
   /// Kelompok PC per area Sales: baris "Area · Sales | jumlah | nama-nama".
   Widget _perArea(List<Map<String, dynamic>> pcs, {bool denganUnit = false}) {
     if (pcs.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-        child: Text('Tidak ada', style: TextStyle(fontSize: 11, color: _hijau, fontWeight: FontWeight.w600)),
-      );
+      return _tabel([
+        ['Keterangan'],
+        [_angka('Tidak ada', _hijau)],
+      ]);
     }
     final grup = <String, List<Map<String, dynamic>>>{};
     for (final p in pcs) {
-      grup.putIfAbsent('${p['area'] ?? '-'} · ${p['sales'] ?? '-'}', () => []).add(p);
+      grup.putIfAbsent('${p['area'] ?? '-'}\n${p['sales'] ?? '-'}', () => []).add(p);
     }
     final kunci = grup.keys.toList()..sort();
     return _tabel([
-      ['Area · Sales', 'PC', 'Nama PC (toko)'],
+      ['Area · Sales', 'Jml', 'Nama PC (toko)'],
       for (final k in kunci)
         [
           k,
-          '${grup[k]!.length}',
+          _angka('${grup[k]!.length}', _merah),
           grup[k]!.map((p) => '${p['pc']} (${p['toko']})${denganUnit ? ': ${angka(toNum(p['unit']))}u' : ''}').join('\n'),
         ],
-    ], lebar: const {0: FlexColumnWidth(1.3), 1: FixedColumnWidth(30), 2: FlexColumnWidth(2.2)}, kanan: const {1});
+    ], lebar: const {0: FlexColumnWidth(1.3), 1: FixedColumnWidth(34), 2: FlexColumnWidth(2.2)});
   }
 
   @override
@@ -223,42 +234,36 @@ class _GambarLaporan extends StatelessWidget {
                 style: const TextStyle(color: Colors.white, fontSize: 12)),
           ]),
         ),
-        _judul('PENCAPAIAN & ESTIMASI AREA'),
+        _judul('1', 'KLASIFIKASI PC'),
         _tabel([
-          ['', 'Capai', 'Target', '%', 'Estimasi', '% Est'],
+          ['Klasifikasi', 'Jumlah PC'],
+          ['Total PC Masuk', _angka('${masuk.length}', _ink)],
+          ['Total PC Offday', _angka('${offday.length}', _ink)],
+          ['Total PC Closing', _angka('${closing.length}', _hijau)],
+          ['Total PC Nosell', _angka('${nosell.length}', nosell.isEmpty ? _ink : _merah)],
+          ['PC Under 10 Unit', _angka('${under10.length}', under10.isEmpty ? _ink : _merah)],
+          ['PC 0 Unit', _angka('${nol.length}', nol.isEmpty ? _ink : _merah)],
+        ], lebar: const {0: FlexColumnWidth(2), 1: FlexColumnWidth(1)}),
+        _judul('2', 'PENCAPAIAN & ESTIMASI AREA'),
+        _tabel([
+          ['Kategori', 'Capai', 'Target', '%', 'Estimasi', '% Est'],
           _barisCapai('Unit', toNum(b['unit']), toNum(t['unit']), unit),
           _barisCapai('Value', toNum(b['value']), toNum(t['value']), rupiahSingkatLaporan),
           _barisCapai('IoT', toNum(b['iot']), toNum(t['iot']), unit),
           _barisCapai('Tipe Fokus', toNum(b['fokus']), toNum(t['fokus']), unit),
-        ], lebar: const {0: FlexColumnWidth(1.25)}, kanan: const {1, 2, 3, 4, 5}),
-        _judul('KLASIFIKASI PC'),
+        ], lebar: const {0: FlexColumnWidth(1.3)}),
+        _judul('3', 'RENO 17 SERIES (PRODUK FOKUS)'),
         _tabel([
-          ['Klasifikasi', 'Jumlah'],
-          ['Total PC Masuk', '${masuk.length}'],
-          ['Total PC Offday', '${offday.length}'],
-          ['Total PC Closing', '${closing.length}'],
-          ['Total PC Nosell', _angka('${nosell.length}', nosell.isEmpty ? _ink : _merah)],
-          ['PC Under 10 Unit', _angka('${under10.length}', under10.isEmpty ? _ink : _merah)],
-          ['PC 0 Unit', _angka('${nol.length}', nol.isEmpty ? _ink : _merah)],
-        ], lebar: const {0: FlexColumnWidth(2), 1: FlexColumnWidth(1)}, kanan: const {1}),
-        _judul('PC NOSELL HARI INI PER AREA SALES'),
-        _perArea(nosell),
-        _judul('PC UNDER 10 UNIT PER AREA SALES'),
-        _perArea(under10, denganUnit: true),
-        _judul('PC 0 UNIT PER AREA SALES'),
-        _perArea(nol),
-        _judul('RENO 17 SERIES (PRODUK FOKUS)'),
-        _tabel([
-          ['', 'Capai', 'Target', '%', 'Estimasi', '% Est'],
+          ['Kategori', 'Capai', 'Target', '%', 'Estimasi', '% Est'],
           _barisCapai('PO', toNum(r['po_bulan']), toNum(t['po']), unit),
           _barisCapai('Sell out', toNum(r['so_bulan']), toNum(t['reno17']), unit),
-        ], lebar: const {0: FlexColumnWidth(1.25)}, kanan: const {1, 2, 3, 4, 5}),
+        ], lebar: const {0: FlexColumnWidth(1.3)}),
         if (varian.isNotEmpty) ...[
           const SizedBox(height: 6),
           _tabel([
             ['PO per varian', 'Hari ini', 'Bulan ini'],
-            for (final v in varian) ['${v['varian']} · ${v['warna']}', angka(toNum(v['hari'])), angka(toNum(v['bulan']))],
-          ], lebar: const {0: FlexColumnWidth(2.4)}, kanan: const {1, 2}),
+            for (final v in varian) ['${v['varian']}\n${v['warna']}', angka(toNum(v['hari'])), angka(toNum(v['bulan']))],
+          ], lebar: const {0: FlexColumnWidth(2.4)}),
         ],
         if (perSales.isNotEmpty) ...[
           const SizedBox(height: 6),
@@ -266,14 +271,20 @@ class _GambarLaporan extends StatelessWidget {
             ['Area · Sales', 'PO', '% PO', 'Sell out', '% SO'],
             for (final s in perSales)
               [
-                '${s['area']} · ${s['sales'] ?? '-'}',
+                '${s['area']}\n${s['sales'] ?? '-'}',
                 angka(toNum(s['po'])),
                 _pct(toNum(s['po']), toNum(s['target_po'])),
                 angka(toNum(s['so'])),
                 _pct(toNum(s['so']), toNum(s['target_so'])),
               ],
-          ], lebar: const {0: FlexColumnWidth(2)}, kanan: const {1, 2, 3, 4}),
+          ], lebar: const {0: FlexColumnWidth(2)}),
         ],
+        _judul('4', 'PC NOSELL HARI INI PER AREA SALES'),
+        _perArea(nosell),
+        _judul('5', 'PC 0 UNIT PER AREA SALES'),
+        _perArea(nol),
+        _judul('6', 'PC UNDER 10 UNIT PER AREA SALES'),
+        _perArea(under10, denganUnit: true),
         Container(
           margin: const EdgeInsets.only(top: 12),
           color: const Color(0xFFF1F4F8),
