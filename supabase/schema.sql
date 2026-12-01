@@ -235,6 +235,32 @@ create table if not exists public.leasing_checks (
 create index if not exists leasing_checks_pc_idx on public.leasing_checks(pc_id, tanggal);
 
 -- Laporan terkirim per PC (batas 22.30 WIB)
+-- PO (pre-order) Reno 17 Series per PC: varian + warna + jumlah
+create table if not exists public.po_reno17 (
+  id uuid primary key default gen_random_uuid(),
+  store_id int not null references public.stores(id),
+  pc_id uuid not null references public.profiles(id),
+  tanggal date not null,
+  varian text not null,
+  warna text not null,
+  qty int not null default 1 check (qty > 0),
+  diinput_oleh uuid references public.profiles(id),
+  created_at timestamptz not null default now(),
+  check (
+       (varian in ('Reno 17F 5G 8+128', 'Reno 17 5G 8+128', 'Reno 17 5G 12+512') and warna in ('Wonder Blue', 'Cozy Brown'))
+    or (varian = 'Reno 17F 5G 8+256' and warna in ('Wonder Blue', 'Cozy Brown', 'Moonlight White'))
+  )
+);
+create index if not exists po_reno17_store_idx on public.po_reno17(store_id, tanggal);
+create index if not exists po_reno17_pc_idx on public.po_reno17(pc_id, tanggal);
+alter table public.po_reno17 enable row level security;
+drop policy if exists po_reno17_select on public.po_reno17;
+create policy po_reno17_select on public.po_reno17 for select to authenticated using (public.can_view_pc(pc_id));
+drop policy if exists po_reno17_write on public.po_reno17;
+create policy po_reno17_write on public.po_reno17 for all to authenticated
+  using (public.can_write_sales(store_id, pc_id, tanggal)) with check (public.can_write_sales(store_id, pc_id, tanggal));
+grant select, insert, update, delete on public.po_reno17 to authenticated;
+
 create table if not exists public.daily_reports (
   pc_id uuid not null references public.profiles(id),
   tanggal date not null,
@@ -274,7 +300,7 @@ create table if not exists public.pc_target_harian (
 create table if not exists public.store_targets (
   store_id int not null references public.stores(id) on delete cascade,
   bulan date not null check (extract(day from bulan) = 1),
-  jenis text not null check (jenis in ('unit', 'value', 'fokus', 'iot', 'iot_value')),
+  jenis text not null check (jenis in ('unit', 'value', 'fokus', 'iot', 'iot_value', 'po', 'reno17')),
   nilai numeric not null default 0 check (nilai >= 0),
   updated_by uuid references public.profiles(id),
   updated_at timestamptz not null default now(),
@@ -286,7 +312,7 @@ create table if not exists public.store_targets (
 create table if not exists public.sales_targets (
   sales_id uuid not null references public.profiles(id) on delete cascade,
   bulan date not null check (extract(day from bulan) = 1),
-  jenis text not null check (jenis in ('unit', 'value', 'fokus', 'iot', 'iot_value')),
+  jenis text not null check (jenis in ('unit', 'value', 'fokus', 'iot', 'iot_value', 'po', 'reno17')),
   nilai numeric not null default 0 check (nilai >= 0),
   updated_by uuid references public.profiles(id),
   updated_at timestamptz not null default now(),
@@ -296,7 +322,7 @@ create table if not exists public.sales_targets (
 create table if not exists public.pc_targets (
   pc_id uuid not null references public.profiles(id) on delete cascade,
   bulan date not null check (extract(day from bulan) = 1),
-  jenis text not null check (jenis in ('unit', 'value', 'fokus', 'iot', 'iot_value')),
+  jenis text not null check (jenis in ('unit', 'value', 'fokus', 'iot', 'iot_value', 'po', 'reno17')),
   nilai numeric not null default 0 check (nilai >= 0),
   updated_by uuid references public.profiles(id),
   updated_at timestamptz not null default now(),
@@ -1833,6 +1859,17 @@ begin
                             from public.products p
                             left join public.stok sd on sd.product_id = p.id and sd.store_id = v_store
                            where p.area_id = v_area and p.fokus is not null and p.aktif and coalesce(sd.qty, 0) <= 0),
+    -- PO & sell out Reno 17 Series (produk fokus)
+    'reno17', (select jsonb_build_object(
+        'po_hari', coalesce(sum(o.qty) filter (where o.tanggal = p_tanggal), 0),
+        'po_bulan', coalesce(sum(o.qty), 0),
+        'so_hari', coalesce((select sum(qty) from h where nama_produk ~* 'reno\s*17'), 0),
+        'so_bulan', coalesce((select sum(qty) from s where nama_produk ~* 'reno\s*17'), 0),
+        'varian', coalesce((select jsonb_agg(jsonb_build_object('varian', v.varian, 'warna', v.warna, 'hari', v.hari, 'bulan', v.bulan)
+                                             order by v.varian, v.warna)
+                              from (select varian, warna, coalesce(sum(qty) filter (where tanggal = p_tanggal), 0) as hari, sum(qty) as bulan
+                                      from public.po_reno17 where pc_id = p_pc and tanggal between v_bulan and p_tanggal group by 1, 2) v), '[]'::jsonb))
+      from public.po_reno17 o where o.pc_id = p_pc and o.tanggal between v_bulan and p_tanggal),
     'laporan', (select to_jsonb(x) from public.daily_reports x where x.pc_id = p_pc and x.tanggal = p_tanggal),
     'kurang', to_jsonb(public.laporan_kurang(p_pc, p_tanggal))
   ) into r;
@@ -1883,12 +1920,17 @@ begin
        and (p_pc is null or x.pc_id = p_pc)
   ),
   h as (select * from s where tanggal = p_tanggal),
+  po as (
+    select x.* from public.po_reno17 x
+     where x.tanggal between v_bulan and p_tanggal and x.store_id in (select id from toko)
+       and (p_pc is null or x.pc_id = p_pc)
+  ),
   tgt_toko as (   -- target toko; jika kosong pakai jumlah target PC di toko itu
     select t.id as store_id, j.jenis,
            coalesce((select nullif(nilai, 0) from public.store_targets st where st.store_id = t.id and st.bulan = v_bulan and st.jenis = j.jenis),
                     (select sum(pt.nilai) from public.pc_targets pt join public.profiles pp on pp.id = pt.pc_id
                       where pp.store_id = t.id and pp.aktif and pt.bulan = v_bulan and pt.jenis = j.jenis), 0) as nilai
-      from toko t cross join (values ('unit'), ('value'), ('fokus'), ('iot'), ('iot_value')) j(jenis)
+      from toko t cross join (values ('unit'), ('value'), ('fokus'), ('iot'), ('iot_value'), ('po'), ('reno17')) j(jenis)
   ),
   bertugas as (select * from pc where libur is null),
   tgt_sales as (   -- target per Sales per jenis: target Sales jika diisi, selain itu jumlah target toko
@@ -1898,7 +1940,7 @@ begin
                       where a2.sales_id = x.sales_id and t.jenis = j.jenis), 0) as nilai
       from (select distinct a.sales_id from public.stores st0 join public.areas a on a.id = st0.area_id
              where st0.id in (select id from toko) and a.sales_id is not null) x
-     cross join (values ('unit'), ('value'), ('fokus'), ('iot'), ('iot_value')) j(jenis)
+     cross join (values ('unit'), ('value'), ('fokus'), ('iot'), ('iot_value'), ('po'), ('reno17')) j(jenis)
   ),
   tt_toko as (   -- toko per Trainer (lewat Sales area toko)
     select ts.trainer_id, st.id as store_id
@@ -1933,6 +1975,28 @@ begin
                    else (select coalesce(jsonb_object_agg(jenis, total), '{}'::jsonb)
                            from (select jenis, sum(nilai) as total from tgt_sales group by jenis) t) end,
     'nosell_total', coalesce((select sum(nosell) from pc_ns), 0),
+    -- PO & sell out Reno 17 Series: total, per varian/warna, per area Sales
+    'reno17', jsonb_build_object(
+      'po_hari', coalesce((select sum(qty) from po where tanggal = p_tanggal), 0),
+      'po_bulan', coalesce((select sum(qty) from po), 0),
+      'so_hari', coalesce((select sum(qty) from h where nama_produk ~* 'reno\s*17'), 0),
+      'so_bulan', coalesce((select sum(qty) from s where nama_produk ~* 'reno\s*17'), 0),
+      'varian', (select coalesce(jsonb_agg(jsonb_build_object('varian', varian, 'warna', warna, 'hari', hari, 'bulan', bulan)
+                                           order by varian, warna), '[]'::jsonb)
+                   from (select varian, warna, coalesce(sum(qty) filter (where tanggal = p_tanggal), 0) as hari, sum(qty) as bulan
+                           from po group by 1, 2) v),
+      'per_sales', (select coalesce(jsonb_agg(jsonb_build_object(
+            'sales_id', x.sales_id, 'sales', (select nama from public.profiles where id = x.sales_id), 'area', x.area,
+            'po', coalesce((select sum(o.qty) from po o join public.stores st on st.id = o.store_id join public.areas aa on aa.id = st.area_id
+                             where aa.sales_id is not distinct from x.sales_id), 0),
+            'so', coalesce((select sum(j.qty) from s j join public.stores st on st.id = j.store_id join public.areas aa on aa.id = st.area_id
+                             where j.nama_produk ~* 'reno\s*17' and aa.sales_id is not distinct from x.sales_id), 0),
+            'target_po', coalesce((select nilai from tgt_sales t where t.jenis = 'po' and t.sales_id is not distinct from x.sales_id), 0),
+            'target_so', coalesce((select nilai from tgt_sales t where t.jenis = 'reno17' and t.sales_id is not distinct from x.sales_id), 0))
+          order by x.area), '[]'::jsonb)
+          from (select a.sales_id, string_agg(distinct a.nama, ', ') as area
+                  from public.stores st0 join public.areas a on a.id = st0.area_id
+                 where st0.id in (select id from toko) group by a.sales_id) x)),
     'produktivitas', jsonb_build_object(
       'pc_bertugas', (select count(*) from bertugas),
       'pc_menjual', (select count(distinct pc_id) from h where pc_id in (select id from bertugas)),
@@ -2005,6 +2069,9 @@ begin
     'per_pc', (select coalesce(jsonb_agg(x order by coalesce((x->>'unit')::numeric / nullif((x->>'target_unit')::numeric, 0), -1) desc, (x->>'value')::numeric desc, x->>'pc'), '[]'::jsonb) from (
         select jsonb_build_object(
           'pc_id', pc.id, 'pc', pc.nama, 'store_id', pc.store_id, 'toko', st.nama, 'libur', pc.libur,
+          'area', ar.nama, 'sales', (select nama from public.profiles where id = ar.sales_id),
+          'po', coalesce((select sum(qty) from po where po.pc_id = pc.id), 0),
+          'reno17', coalesce((select sum(qty) from s where s.pc_id = pc.id and s.nama_produk ~* 'reno\s*17'), 0),
           'unit', coalesce((select sum(qty) from s where s.pc_id = pc.id and (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0),
           'value', coalesce((select sum(subtotal) from s where s.pc_id = pc.id and (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0),
           'unit_hari', coalesce((select sum(qty) from h where h.pc_id = pc.id and (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0),
@@ -2025,7 +2092,8 @@ begin
               union select c.tanggal from public.checkins c where c.pc_id = pc.id and c.tanggal between v_bulan and p_tanggal) z),
           'target_iot', (select nilai from public.pc_targets where pc_id = pc.id and bulan = v_bulan and jenis = 'iot'),
           'last_seen', pp.last_seen, 'logged_in', pp.logged_in, 'sudah_daftar', pp.auth_uid is not null) as x
-          from pc join public.stores st on st.id = pc.store_id join public.profiles pp on pp.id = pc.id) y)
+          from pc join public.stores st on st.id = pc.store_id join public.profiles pp on pp.id = pc.id
+          join public.areas ar on ar.id = st.area_id) y)
   ) into r;
   return r;
 end $$;
@@ -2403,6 +2471,7 @@ begin
   perform set_config('lka.bersih', '1', true);
   delete from public.sales where tanggal < v_batas;                     get diagnostics n = row_count; r := r || jsonb_build_object('penjualan', n);
   delete from public.checkins where tanggal < v_batas;                  get diagnostics n = row_count; r := r || jsonb_build_object('nosell', n);
+  delete from public.po_reno17 where tanggal < v_batas;
   delete from public.leasing_checks where tanggal < v_batas;            get diagnostics n = row_count; r := r || jsonb_build_object('cek_limit', n);
   delete from public.daily_reports where tanggal < v_batas;             get diagnostics n = row_count; r := r || jsonb_build_object('laporan', n);
   delete from public.pc_day_status where tanggal < v_batas;             get diagnostics n = row_count; r := r || jsonb_build_object('kehadiran', n);
@@ -2456,6 +2525,7 @@ begin
   delete from public.sales where pc_id = p_pc;
   get diagnostics n = row_count;
   delete from public.checkins where pc_id = p_pc;
+  delete from public.po_reno17 where pc_id = p_pc;
   delete from public.leasing_checks where pc_id = p_pc;
   delete from public.daily_reports where pc_id = p_pc;
   delete from public.pc_day_status where pc_id = p_pc;
@@ -2470,6 +2540,7 @@ begin
   update public.sales set diinput_oleh = null where diinput_oleh = p_pc;
   update public.leasing_checks set diinput_oleh = null where diinput_oleh = p_pc;
   update public.checkins set oleh = null where oleh = p_pc;
+  update public.po_reno17 set diinput_oleh = null where diinput_oleh = p_pc;
   update public.daily_reports set dikirim_oleh = null where dikirim_oleh = p_pc;
   perform set_config('lka.bersih', '', true);
   if v.auth_uid is not null then delete from auth.users where id = v.auth_uid; end if;

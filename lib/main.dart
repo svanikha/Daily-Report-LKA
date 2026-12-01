@@ -16,6 +16,7 @@ Future<void> main() async {
   await initializeDateFormatting('id_ID');
   await Supabase.initialize(url: AppConfig.supabaseUrl, anonKey: AppConfig.supabaseAnonKey);
   if (!kIsWeb) await NotifService.init();
+  await muatTema();
   runApp(const DailyReportApp());
   // Cek update saat aplikasi dibuka, setiap kembali dari latar belakang (tanpa pengecekan berkala).
   UpdateService.start();
@@ -28,11 +29,13 @@ class DailyReportApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return ValueListenableBuilder<String>(
+      valueListenable: temaApp,
+      builder: (context, tema, _) => MaterialApp(
       title: 'Daily Report LKA',
       navigatorKey: UpdateService.navigatorKey,
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
+      theme: buildTheme(tema),
       locale: const Locale('id', 'ID'),
       supportedLocales: const [Locale('id', 'ID'), Locale('en', 'US')],
       localizationsDelegates: const [
@@ -45,6 +48,7 @@ class DailyReportApp extends StatelessWidget {
         return child ?? const SizedBox.shrink();
       },
       home: const SessionGate(),
+      ),
     );
   }
 }

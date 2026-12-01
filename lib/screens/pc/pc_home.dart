@@ -6,6 +6,7 @@ import '../../services/cache_data.dart';
 import '../../services/notif_service.dart';
 import '../../services/session.dart';
 import '../../services/update_service.dart';
+import '../../theme.dart';
 import '../../utils.dart';
 import '../../widgets/widgets.dart';
 import '../toko/hari_pc_view.dart';
@@ -113,6 +114,14 @@ class _PcHomeState extends State<PcHome> {
         ),
       ),
       const SectionHeader('Akun'),
+      Card(
+        child: ListTile(
+          leading: const Icon(Icons.palette),
+          title: const Text('Tema tampilan'),
+          subtitle: Text(daftarTema[temaApp.value] ?? ''),
+          onTap: () => pilihTemaDialog(context),
+        ),
+      ),
       Card(
         child: ListTile(
           leading: const Icon(Icons.key),

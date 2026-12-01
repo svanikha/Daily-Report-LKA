@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide Session;
 
 import '../screens/login_screen.dart';
+import '../theme.dart';
 import '../widgets/widgets.dart';
 import 'notif_service.dart';
 import 'presence_service.dart';
@@ -113,14 +114,16 @@ class AkunMenuButton extends StatelessWidget {
       tooltip: 'Akun',
       onSelected: (v) {
         if (v == 'pw') changePasswordDialog(context);
+        if (v == 'tema') pilihTemaDialog(context);
         if (v == 'out') logout(context);
       },
       itemBuilder: (_) => [
         if (p != null)
           PopupMenuItem<String>(
             enabled: false,
-            child: Text('${p.nama}\n${p.roleLabel} · ${p.cakupan}', style: const TextStyle(color: Colors.black87)),
+            child: Text('${p.nama}\n${p.roleLabel} · ${p.cakupan}', style: const TextStyle(fontWeight: FontWeight.w600)),
           ),
+        const PopupMenuItem(value: 'tema', child: ListTile(leading: Icon(Icons.palette), title: Text('Tema tampilan'))),
         const PopupMenuItem(value: 'pw', child: ListTile(leading: Icon(Icons.key), title: Text('Ganti password'))),
         const PopupMenuItem(value: 'out', child: ListTile(leading: Icon(Icons.logout), title: Text('Keluar'))),
       ],

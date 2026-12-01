@@ -122,6 +122,7 @@ class LaporanCard extends StatelessWidget {
     final stokUpdate = r['stok_update'] == null ? null : parseWib('${r['stok_update']}');
     final hk = HariKerja.dari(tanggal, offdaySisa: toNum(r['offday_sisa']).toInt());
     final msDetail = asList(r['ms_detail']);
+    final reno = asMap(r['reno17']);
     final msOppo = asMap(r['ms_oppo']);
     final unitHari = toNum(hari['unit']);
     final cash = toNum(r['cash_unit']);
@@ -169,6 +170,16 @@ class LaporanCard extends StatelessWidget {
           const SizedBox(height: 4),
           for (final d in targetDefs)
             _progress(d.label, toNum(bulan[d.jenis]), toNum(target[d.jenis]), d.rupiah ? rupiah : (v) => '${angka(v)} unit', hk),
+        ]),
+        _section('PO RENO 17 SERIES (PRODUK FOKUS)', [
+          _line('PO hari ini', '${angka(toNum(reno['po_hari']))} unit'),
+          _line('PO ${namaBulan(tanggal)}',
+              '${angka(toNum(reno['po_bulan']))} unit${toNum(target['po']) > 0 ? ' / ${angka(toNum(target['po']))} (${(toNum(reno['po_bulan']) / toNum(target['po']) * 100).toStringAsFixed(0)}%)' : ''}'),
+          for (final v in asList(reno['varian']))
+            _line('${v['varian']} · ${v['warna']}', '${toNum(v['hari']) > 0 ? '+${v['hari']} · ' : ''}${v['bulan']} unit', small: true),
+          _line('Sell out Reno 17 hari ini', '${angka(toNum(reno['so_hari']))} unit'),
+          _line('Sell out Reno 17 ${namaBulan(tanggal)}',
+              '${angka(toNum(reno['so_bulan']))} unit${toNum(target['reno17']) > 0 ? ' / ${angka(toNum(target['reno17']))} (${(toNum(reno['so_bulan']) / toNum(target['reno17']) * 100).toStringAsFixed(0)}%)' : ''}'),
         ]),
         _section('MS ALLBRAND TOKO', [
           if (r['kompetitor_terisi'] != true)
