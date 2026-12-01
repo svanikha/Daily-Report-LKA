@@ -33,7 +33,9 @@ class Profile {
   bool get isPc => role == 'pc';
   bool get isSales => role == 'sales';
   bool get isTrainer => role == 'trainer';
-  bool get isMt => role == 'mt';
+  /// MT dan RGM (RGM: di atas Manajer LKA, akses setara MT).
+  bool get isMt => role == 'mt' || role == 'rgm';
+  bool get isRgm => role == 'rgm';
 
   /// Manajer LKA: melihat semua area seperti MT, tanpa bisa mengubah data.
   bool get isManajer => role == 'manajer';
@@ -47,7 +49,7 @@ class Profile {
 
   /// Ringkasan cakupan untuk judul layar.
   String get cakupan => switch (role) {
-        'mt' || 'manajer' => 'Semua area',
+        'rgm' || 'mt' || 'manajer' => 'Semua area',
         'trainer' => 'Wilayah Trainer',
         'sales' => area.isEmpty ? 'Belum punya area' : 'Area $area',
         _ => toko,
@@ -71,6 +73,7 @@ String labelRole(String role) => switch (role) {
       'pc' => 'Product Consultant',
       'sales' => 'Sales',
       'trainer' => 'Trainer',
+      'rgm' => 'RGM',
       'mt' => 'Manajer Trainer',
       'manajer' => 'Manajer LKA',
       _ => role,

@@ -28,6 +28,7 @@ import 'offday_screen.dart';
 import 'organisasi_screen.dart';
 import 'produk_screen.dart';
 import 'rekap_stok_screen.dart';
+import '../../widgets/lapor_nosell.dart';
 import 'storage_screen.dart';
 import 'target_sales_screen.dart';
 import 'target_screen.dart';
@@ -64,7 +65,7 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
       );
 
   /// Tampilan yang dipakai: 'mt', 'trainer', atau 'sales'
-  String get _level => _sales != null ? 'sales' : (_trainer != null ? 'trainer' : (me.isManajer ? 'mt' : me.role));
+  String get _level => _sales != null ? 'sales' : (_trainer != null ? 'trainer' : (me.lihatSemua ? 'mt' : me.role));
   bool get _bisaKembali => _sales != null || _trainer != null;
 
   @override
@@ -354,6 +355,7 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
           peringkatSales,
           SebaranPcCard(pcs: pcs, onTapPc: _bukaPc),
         ],
+        if (me.bolehUbah) LaporNosellCard(pcs: pcs, tanggal: _tanggal, onSelesai: _segarkan),
         PencapaianStatusPcCard(pcs: pcs, hk: hk, hariIni: hariIni, onTap: _bukaPc),
         ProduktivitasPcCard(pcs: pcs),
         NosellPcCard(pcs: pcs, onTapPc: _bukaPc),

@@ -21,7 +21,7 @@ create extension if not exists pgcrypto;
 create table if not exists public.profiles (
   id uuid primary key default gen_random_uuid(),
   nama text not null,
-  role text not null check (role in ('mt', 'manajer', 'trainer', 'sales', 'pc')),   -- manajer = Manajer LKA (lihat saja)
+  role text not null check (role in ('rgm', 'mt', 'manajer', 'trainer', 'sales', 'pc')),   -- rgm = RGM (setara MT); manajer = Manajer LKA (lihat saja)
   store_id int,                                 -- wajib untuk PC (FK ditambah setelah tabel stores)
   email text not null unique,
   auth_uid uuid unique references auth.users(id) on delete set null,
@@ -38,6 +38,8 @@ create table if not exists public.areas (
   sales_id uuid references public.profiles(id),
   aktif boolean not null default true
 );
+-- UMR khusus area (mis. Sampit). Kosong = pakai UMR Trainer di KPI.
+alter table public.areas add column if not exists umr bigint check (umr is null or umr >= 0);
 
 create table if not exists public.stores (
   id serial primary key,
@@ -52,7 +54,7 @@ do $$ begin
 exception when duplicate_object then null;
 end $$;
 alter table public.profiles drop constraint if exists profiles_role_check;
-alter table public.profiles add constraint profiles_role_check check (role in ('mt', 'manajer', 'trainer', 'sales', 'pc'));
+alter table public.profiles add constraint profiles_role_check check (role in ('rgm', 'mt', 'manajer', 'trainer', 'sales', 'pc'));
 alter table public.profiles drop constraint if exists profiles_pc_store_check;
 alter table public.profiles add constraint profiles_pc_store_check check (role <> 'pc' or store_id is not null);
 
@@ -395,10 +397,14 @@ create table if not exists public.insentif_produk (
 create table if not exists public.insentif_lain (
   trainer_id uuid not null references public.profiles(id) on delete cascade,
   bulan date not null,
-  kode text not null check (kode in ('hp_lt2', 'hp_2to3', 'hp_gt3', 'hp_reno', 'hp_find', 'iot_lain')),
+  kode text not null,
   nilai bigint not null default 0 check (nilai >= 0),
   primary key (trainer_id, bulan, kode)
 );
+-- avanto_*: insentif tambahan per unit untuk penjualan cara bayar Avanto (< 2 jt, 2-5 jt, 5 jt ke atas)
+alter table public.insentif_lain drop constraint if exists insentif_lain_kode_check;
+alter table public.insentif_lain add constraint insentif_lain_kode_check
+  check (kode in ('hp_lt2', 'hp_2to3', 'hp_gt3', 'hp_reno', 'hp_find', 'iot_lain', 'avanto_lt2', 'avanto_2to5', 'avanto_gt5'));
 
 -- Bonus per unit untuk setiap tipe fokus (label products.fokus) di wilayah Trainer.
 -- Tipe fokus dipilih MT / Trainer dari list produk (RPC atur_fokus); bonus = nilai x unit terjual bulan itu.
@@ -430,18 +436,18 @@ $$;
 
 create or replace function public.is_mt() returns boolean
 language sql stable security definer set search_path = public as $$
-  select coalesce(public.my_role() = 'mt', false)
+  select coalesce(public.my_role() in ('mt', 'rgm'), false)
 $$;
 
 create or replace function public.is_atasan() returns boolean
 language sql stable security definer set search_path = public as $$
-  select coalesce(public.my_role() in ('mt', 'manajer', 'trainer', 'sales'), false)
+  select coalesce(public.my_role() in ('rgm', 'mt', 'manajer', 'trainer', 'sales'), false)
 $$;
 
 -- Boleh mengubah data (Manajer LKA hanya melihat)
 create or replace function public.is_pengubah() returns boolean
 language sql stable security definer set search_path = public as $$
-  select coalesce(public.my_role() in ('mt', 'trainer', 'sales'), false)
+  select coalesce(public.my_role() in ('rgm', 'mt', 'trainer', 'sales'), false)
 $$;
 
 create or replace function public.today_wib() returns date
@@ -474,6 +480,7 @@ create or replace function public.area_cakupan() returns setof int
 language sql stable security definer set search_path = public as $$
   select a.id from public.areas a
    where case public.my_role()
+           when 'rgm' then true
            when 'mt' then true
            when 'manajer' then true
            when 'trainer' then a.sales_id in (select sales_id from public.trainer_sales where trainer_id = public.my_profile_id())
@@ -817,8 +824,8 @@ begin
     (p_trainer, b, 2, 'Tier 2', 130000000, 160000000, null, 90, null),
     (p_trainer, b, 3, 'Tier 3', 90000000, 130000000, null, 70, null),
     (p_trainer, b, 4, 'Tier 4', 70000000, 90000000, null, 60, null),
-    (p_trainer, b, 5, 'Tier 5', null, 70000000, 15, 100, null),
-    (p_trainer, b, 6, 'Tier 6', null, 70000000, 10, 50, null),
+    (p_trainer, b, 5, 'Tier 5', null, 70000000, 15, 100, 50),
+    (p_trainer, b, 6, 'Tier 6', null, 70000000, 10, 50, 50),
     (p_trainer, b, 7, 'Tier 7', null, 70000000, null, 0, 50);
   insert into public.kpi_potongan (trainer_id, bulan, unit_min, unit_max, potongan) values
     (p_trainer, b, 70, null, 0),
@@ -841,7 +848,8 @@ begin
     (p_trainer, b, 'denda', 'Cek limit Avanto kurang dari 20 kali (10K/kekurangan)', 'cek_limit', 'Avanto', 20, null, 10000, true, null, 3);
   insert into public.insentif_lain (trainer_id, bulan, kode, nilai) values
     (p_trainer, b, 'hp_lt2', 15000), (p_trainer, b, 'hp_2to3', 30000), (p_trainer, b, 'hp_gt3', 50000),
-    (p_trainer, b, 'hp_reno', 100000), (p_trainer, b, 'hp_find', 120000), (p_trainer, b, 'iot_lain', 0);
+    (p_trainer, b, 'hp_reno', 100000), (p_trainer, b, 'hp_find', 120000), (p_trainer, b, 'iot_lain', 0),
+    (p_trainer, b, 'avanto_lt2', 15000), (p_trainer, b, 'avanto_2to5', 20000), (p_trainer, b, 'avanto_gt5', 25000);
   insert into public.insentif_produk (trainer_id, bulan, kode, nilai)
   select p_trainer, b, kode, insentif_awal from public.produk_master where insentif_awal is not null
   on conflict do nothing;
@@ -916,6 +924,44 @@ begin
   insert into public.kpi_fokus select trainer_id, k, fokus, nilai from public.kpi_fokus where trainer_id = t and bulan = d;
 end $$;
 
+-- MT/RGM: terapkan semua aturan KPI satu Trainer (bulan p_bulan) ke SEMUA Trainer lain pada bulan yang sama.
+-- UMR tiap Trainer ikut disamakan; UMR khusus area (Sampit) tetap dari kolom areas.umr.
+create or replace function public.terapkan_kpi_semua(p_trainer uuid, p_bulan date) returns int
+language plpgsql security definer set search_path = public as $$
+declare
+  b date := date_trunc('month', p_bulan)::date;
+  t uuid;
+  n int := 0;
+begin
+  if not public.is_mt() then raise exception 'Hanya MT / RGM'; end if;
+  if not exists (select 1 from public.kpi_gaji where trainer_id = p_trainer and bulan = b) then
+    raise exception 'Trainer sumber belum punya aturan bulan ini';
+  end if;
+  for t in select id from public.profiles where role = 'trainer' and aktif and id <> p_trainer loop
+    delete from public.kpi_gaji where trainer_id = t and bulan = b;
+    delete from public.kpi_tier where trainer_id = t and bulan = b;
+    delete from public.kpi_potongan where trainer_id = t and bulan = b;
+    delete from public.kpi_aturan where trainer_id = t and bulan = b;
+    delete from public.insentif_produk where trainer_id = t and bulan = b;
+    delete from public.insentif_lain where trainer_id = t and bulan = b;
+    delete from public.kpi_fokus where trainer_id = t and bulan = b;
+    insert into public.kpi_gaji select t, b, umr from public.kpi_gaji where trainer_id = p_trainer and bulan = b;
+    insert into public.kpi_tier (trainer_id, bulan, urutan, nama, value_min, value_max, unit_min, persen_insentif, gaji_persen_umr)
+      select t, b, urutan, nama, value_min, value_max, unit_min, persen_insentif, gaji_persen_umr
+        from public.kpi_tier where trainer_id = p_trainer and bulan = b;
+    insert into public.kpi_potongan (trainer_id, bulan, unit_min, unit_max, potongan)
+      select t, b, unit_min, unit_max, potongan from public.kpi_potongan where trainer_id = p_trainer and bulan = b;
+    insert into public.kpi_aturan (trainer_id, bulan, jenis, nama, metrik, filter, batas_min, batas_max, nilai, per_unit, grup, urutan)
+      select t, b, jenis, nama, metrik, filter, batas_min, batas_max, nilai, per_unit, grup, urutan
+        from public.kpi_aturan where trainer_id = p_trainer and bulan = b;
+    insert into public.insentif_produk select t, b, kode, nilai from public.insentif_produk where trainer_id = p_trainer and bulan = b;
+    insert into public.insentif_lain select t, b, kode, nilai from public.insentif_lain where trainer_id = p_trainer and bulan = b;
+    insert into public.kpi_fokus select t, b, fokus, nilai from public.kpi_fokus where trainer_id = p_trainer and bulan = b;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+
 -- Estimasi gaji satu PC pada bulan p_tanggal, dihitung s.d. p_tanggal
 create or replace function public.estimasi_gaji(p_pc uuid, p_tanggal date) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
@@ -949,9 +995,11 @@ begin
   v_b := public.bulan_kpi(v_trainer, p_tanggal);
   if v_b is null then return jsonb_build_object('ada_aturan', false); end if;
   select umr into v_umr from public.kpi_gaji where trainer_id = v_trainer and bulan = v_b;
+  v_umr := coalesce((select umr from public.areas where id = public.store_area(v_store)), v_umr); -- UMR khusus area (Sampit)
 
-  select coalesce(sum(s.qty) filter (where s.tipe = 'HP'), 0),
-         coalesce(sum(s.subtotal) filter (where s.tipe = 'HP'), 0),
+  -- Unit & value HP: termasuk IoT seharga 2 jt ke atas
+  select coalesce(sum(s.qty) filter (where s.tipe = 'HP' or (s.tipe = 'IOT' and s.harga >= 2000000)), 0),
+         coalesce(sum(s.subtotal) filter (where s.tipe = 'HP' or (s.tipe = 'IOT' and s.harga >= 2000000)), 0),
          coalesce(sum(s.qty) filter (where s.fokus is not null), 0),
          coalesce(sum(s.qty) filter (where s.fokus = 'A7 Pro' or s.grup = 'Reno Series'), 0),
          coalesce(sum(s.qty) filter (where s.tipe = 'IOT'), 0),
@@ -1026,6 +1074,22 @@ begin
     if a.unit > 0 then
       v_bonus := v_bonus || jsonb_build_array(jsonb_build_object(
         'nama', 'Tipe fokus ' || a.fokus || ' (' || a.nilai || '/unit)', 'grup', null, 'capai', a.unit, 'jumlah', a.nilai * a.unit));
+    end if;
+  end loop;
+  -- Insentif tambahan Avanto per unit sesuai harga
+  for a in
+    select case when s.harga < 2000000 then 'avanto_lt2' when s.harga < 5000000 then 'avanto_2to5' else 'avanto_gt5' end as kode,
+           sum(s.qty) as unit
+      from public.sales s
+     where s.pc_id = p_pc and s.tanggal between v_awal and p_tanggal and s.cara_bayar = 'Avanto'
+     group by 1
+  loop
+    v_amt := coalesce((select nilai from public.insentif_lain where trainer_id = v_trainer and bulan = v_b and kode = a.kode), 0);
+    if v_amt > 0 then
+      v_bonus := v_bonus || jsonb_build_array(jsonb_build_object(
+        'nama', 'Insentif Avanto ' || case a.kode when 'avanto_lt2' then '< 2 jt' when 'avanto_2to5' then '2-5 jt' else '5 jt ke atas' end
+                || ' (' || v_amt || '/unit)',
+        'grup', null, 'capai', a.unit, 'jumlah', v_amt * a.unit));
     end if;
   end loop;
   select coalesce(sum((e ->> 'jumlah')::numeric), 0) into v_tot_bonus from jsonb_array_elements(v_bonus) e;
@@ -1256,7 +1320,7 @@ language sql stable security definer set search_path = public as $$
            'toko', coalesce(s.nama, ''),
            'area', coalesce(sa.nama, (select string_agg(a.nama, ', ' order by a.nama) from public.areas a where a.sales_id = p.id), ''),
            'sudah_daftar', p.auth_uid is not null)
-         order by case p.role when 'mt' then 0 when 'manajer' then 0 when 'trainer' then 1 when 'sales' then 2 else 3 end, p.nama), '[]'::jsonb)
+         order by case p.role when 'rgm' then -1 when 'mt' then 0 when 'manajer' then 0 when 'trainer' then 1 when 'sales' then 2 else 3 end, p.nama), '[]'::jsonb)
     from public.profiles p
     left join public.stores s on s.id = p.store_id
     left join public.areas sa on sa.id = s.area_id
@@ -1329,7 +1393,7 @@ end $$;
 create or replace function public.boleh_atur_akun(v public.profiles) returns boolean
 language sql stable security definer set search_path = public as $$
   select coalesce((
-    v.role <> 'mt' and (
+    v.role not in ('mt', 'rgm') and (
        public.is_mt()
     or (v.role = 'pc' and public.can_manage_store(v.store_id))
     or (v.role = 'sales' and public.my_role() = 'trainer'
@@ -2494,6 +2558,11 @@ on conflict (tipe, nama) do nothing;
 -- Akun Manajer LKA (pengawas, hanya melihat). Membuat password sendiri saat login pertama.
 insert into public.profiles (nama, role, email)
 values ('ARDY YUSMINATA', 'manajer', 'manajer.ardy.yusminata@dailyreportlka.app')
+on conflict (email) do nothing;
+
+-- Akun RGM (di atas Manajer LKA, akses setara MT). Membuat password sendiri saat login pertama.
+insert into public.profiles (nama, role, email)
+values ('LYU CAIHONG (MISS RAINBOW)', 'rgm', 'rgm.lyu.caihong@dailyreportlka.app')
 on conflict (email) do nothing;
 
 -- Akun Manajer Trainer. Buat juga di Authentication -> Users dengan email yang sama.

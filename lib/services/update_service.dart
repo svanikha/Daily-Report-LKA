@@ -57,7 +57,7 @@ class UpdateService {
       // MT membaca latest_sm.json DAN latest_mt.json (versi uji khusus MT, [tes] di pesan commit),
       // lalu memakai yang paling baru.
       final me = Session.current;
-      final files = (me?.isMt ?? false)
+      final files = (me?.role == 'mt')
           ? ['latest_mt.json', 'latest_sm.json']
           : [(me?.usesAdminHome ?? false) ? 'latest_sm.json' : 'latest.json'];
       Map<String, dynamic>? terbaru;

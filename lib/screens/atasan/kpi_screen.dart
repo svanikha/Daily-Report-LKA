@@ -35,6 +35,9 @@ const _lainLabel = {
   'hp_reno': 'HP lain Reno Series',
   'hp_find': 'HP lain Find Series',
   'iot_lain': 'IoT lain (tidak ada di daftar)',
+  'avanto_lt2': 'Avanto: harga < 2 jt',
+  'avanto_2to5': 'Avanto: harga 2-5 jt',
+  'avanto_gt5': 'Avanto: harga 5 jt ke atas',
 };
 
 /// KPI & insentif per WILAYAH TRAINER per bulan: UMR, tier, potongan gaji, bonus & denda, insentif per produk.
@@ -68,6 +71,7 @@ class _KpiScreenState extends State<KpiScreen> {
   List<Map<String, dynamic>> _produk = [];
   final Map<String, TextEditingController> _ins = {}; // kode produk -> nilai
   final Map<String, TextEditingController> _lain = {};
+  List<Map<String, dynamic>> _areaUmr = []; // MT: UMR khusus area (mis. Sampit)
   final Map<String, String> _fokusKode = {}; // kode produk -> label tipe fokus
   final Map<String, TextEditingController> _bonusFokus = {}; // label tipe fokus -> bonus per unit
 
@@ -135,7 +139,9 @@ class _KpiScreenState extends State<KpiScreen> {
         db.from('insentif_produk').select('kode,nilai').eq('trainer_id', a).eq('bulan', _b),
         db.from('insentif_lain').select('kode,nilai').eq('trainer_id', a).eq('bulan', _b),
         db.from('kpi_fokus').select('fokus,nilai').eq('trainer_id', a).eq('bulan', _b),
+        me.isMt ? db.from('areas').select('id,nama,umr').eq('aktif', true).order('nama') : Future.value(const []),
       ]);
+      _areaUmr = asList(res[8]);
       final g = asList(res[0]);
       _bulanAturan = g.isEmpty ? null : parseDate('${g.first['bulan']}');
       _ada = _bulanAturan != null && isSameDay(_bulanAturan!, _bulan);
@@ -309,6 +315,27 @@ class _KpiScreenState extends State<KpiScreen> {
           child: const Text('Simpan'),
         ),
       ]),
+      if (me.isMt) ...[
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: _kunci ? null : _terapkanSemua,
+          icon: const Icon(Icons.copy_all),
+          label: Text('Terapkan aturan ${namaBulan(_bulan)} ini ke SEMUA Trainer'),
+        ),
+        const SectionHeader('UMR khusus area (kosong = pakai UMR di atas)'),
+        const Text('Gaji 50% UMR (under 70 jt) ikut UMR area. Contoh Sampit 3.756.700 → 1.878.350.', style: TextStyle(fontSize: 12)),
+        for (final ar in _areaUmr)
+          Card(
+            margin: const EdgeInsets.only(top: 4),
+            child: ListTile(
+              dense: true,
+              title: Text('${ar['nama']}'),
+              subtitle: Text(ar['umr'] == null ? 'Pakai UMR Trainer' : 'UMR ${rupiah(toNum(ar['umr']))}'),
+              trailing: const Icon(Icons.edit, size: 18),
+              onTap: _kunci ? null : () => _ubahUmrArea(ar),
+            ),
+          ),
+      ],
       SectionHeader('Tier (dicek dari atas)', trailing: IconButton(onPressed: _kunci ? null : () => _editTier(), icon: const Icon(Icons.add))),
       const Text('Tier pertama yang syaratnya terpenuhi dipakai. Value = value HP bulan berjalan.', style: TextStyle(fontSize: 12)),
       for (final t in _tier)
@@ -335,6 +362,42 @@ class _KpiScreenState extends State<KpiScreen> {
           ),
         ),
     ]);
+  }
+
+  Future<void> _terapkanSemua() async {
+    final ok = await confirmDialog(context, 'Terapkan ke semua Trainer?',
+        'Semua aturan ${namaBulan(_bulan)} wilayah ini (UMR, tier, potongan, bonus, denda, insentif, tipe fokus) '
+        'disalin ke SEMUA Trainer lain untuk ${namaBulan(_bulan)}. Aturan mereka bulan ini akan diganti.',
+        yes: 'Terapkan');
+    if (!ok) return;
+    await _jalankan(() => Session.db.rpc('terapkan_kpi_semua', params: {'p_trainer': _trainer, 'p_bulan': _b}),
+        'Aturan diterapkan ke semua Trainer');
+  }
+
+  Future<void> _ubahUmrArea(Map<String, dynamic> ar) async {
+    final c = TextEditingController(text: ar['umr'] == null ? '' : '${toNum(ar['umr']).toInt()}');
+    final v = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('UMR ${ar['nama']}'),
+        content: TextField(
+          controller: c,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          decoration: const InputDecoration(labelText: 'UMR (kosongkan = pakai UMR Trainer)', prefixText: 'Rp '),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Simpan')),
+        ],
+      ),
+    );
+    c.dispose();
+    if (v == null) return;
+    await _jalankan(
+        () => Session.db.from('areas').update({'umr': v.trim().isEmpty ? null : digitsOnly(v)}).eq('id', toNum(ar['id']).toInt()),
+        'UMR area tersimpan');
   }
 
   String _syaratTier(Map<String, dynamic> t) {
@@ -428,6 +491,7 @@ class _KpiScreenState extends State<KpiScreen> {
   Widget _tabInsentif(String tipe) {
     final list = _produk.where((p) => p['tipe'] == tipe).toList();
     final kodeLain = tipe == 'HP' ? ['hp_lt2', 'hp_2to3', 'hp_gt3', 'hp_reno', 'hp_find'] : ['iot_lain'];
+    const kodeAvanto = ['avanto_lt2', 'avanto_2to5', 'avanto_gt5'];
     String? grup;
     final rows = <Widget>[];
     for (final p in list) {
@@ -445,13 +509,17 @@ class _KpiScreenState extends State<KpiScreen> {
           ...rows,
           const SectionHeader('Produk lain (tidak ada di daftar)'),
           for (final k in kodeLain) _nilaiRow(_lainLabel[k]!, _lain[k]!),
+          if (tipe == 'HP') ...[
+            const SectionHeader('Insentif tambahan Avanto (HP & IoT, per unit, dibayar 100%)'),
+            for (final k in kodeAvanto) _nilaiRow(_lainLabel[k]!, _lain[k]!),
+          ],
         ]),
       ),
       SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: FilledButton.icon(
-            onPressed: _kunci ? null : () => _simpanInsentif(list, kodeLain),
+            onPressed: _kunci ? null : () => _simpanInsentif(list, [...kodeLain, if (tipe == 'HP') ...kodeAvanto]),
             icon: const Icon(Icons.save),
             label: Text('Simpan insentif ${tipe == 'HP' ? 'HP' : 'IoT'}'),
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
