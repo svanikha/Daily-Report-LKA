@@ -175,7 +175,7 @@ class EstimasiGajiScreen extends StatelessWidget {
               const Divider(),
               _baris('Insentif HP penuh', rupiah(toNum(r['insentif_hp_penuh']))),
               _baris('Insentif HP x ${persen.toStringAsFixed(0)}% (${r['tier'] ?? '-'})', rupiah(toNum(r['insentif_hp'])), tebal: true),
-              _baris('Insentif IoT (100%)', rupiah(toNum(r['insentif_iot'])), tebal: true),
+              _baris('Insentif IoT x ${toNum(r['persen_insentif']).toStringAsFixed(0)}%', rupiah(toNum(r['insentif_iot'])), tebal: true),
               const Divider(),
               if (bonus.isEmpty) _baris('Bonus', 'Belum ada yang tercapai'),
               for (final b in bonus) _baris('Bonus: ${b['nama']}', '+${rupiah(toNum(b['jumlah']))}', hijau: true),

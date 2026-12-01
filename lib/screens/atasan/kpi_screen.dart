@@ -504,7 +504,7 @@ class _KpiScreenState extends State<KpiScreen> {
     return Column(children: [
       Expanded(
         child: ListView(padding: const EdgeInsets.fromLTRB(12, 8, 12, 16), children: [
-          Text('Insentif per unit ${tipe == 'HP' ? 'HP (dikali persen tier)' : 'IoT (dibayar 100%)'}. Ubah angka lalu tekan Simpan.',
+          Text('Insentif per unit ${tipe == 'HP' ? 'HP (dikali persen tier)' : 'IoT (dikali persen tier)'}. Ubah angka lalu tekan Simpan.',
               style: const TextStyle(fontSize: 12)),
           ...rows,
           const SectionHeader('Produk lain (tidak ada di daftar)'),

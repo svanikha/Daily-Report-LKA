@@ -40,7 +40,8 @@ class _InsentifHariCardState extends State<InsentifHariCard> {
     if (_gagal || (r != null && r['ada_aturan'] != true)) return const SizedBox.shrink();
     if (r == null) return const Card(child: Padding(padding: EdgeInsets.all(16), child: LinearProgressIndicator()));
     final hp = toNum(r['total_hp_tier']);
-    final iot = toNum(r['total_iot']);
+    final iot = toNum(r['total_iot_tier']);
+    final avanto = toNum(r['total_avanto']);
     final c = Colors.teal.shade700;
     final hariIni = isSameDay(widget.tanggal, wibToday());
     return Card(
@@ -56,8 +57,8 @@ class _InsentifHariCardState extends State<InsentifHariCard> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(hariIni ? 'Insentif hari ini' : 'Insentif ${tglPendek(widget.tanggal)}',
                     style: const TextStyle(fontWeight: FontWeight.bold)),
-                Text(rupiah(hp + iot), style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: c)),
-                Text('HP ${rupiah(hp)} · IoT ${rupiah(iot)} · ketuk untuk rincian',
+                Text(rupiah(hp + iot + avanto), style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: c)),
+                Text('HP ${rupiah(hp)} · IoT ${rupiah(iot)}${avanto > 0 ? ' · Avanto ${rupiah(avanto)}' : ''} · ketuk untuk rincian',
                     style: Theme.of(context).textTheme.bodySmall),
               ]),
             ),
@@ -83,8 +84,8 @@ class _InsentifHariCardState extends State<InsentifHariCard> {
           Text('Insentif ${hariTgl(widget.tanggal)}', style: Theme.of(ctx).textTheme.titleLarge),
           const SizedBox(height: 4),
           Text(
-            'Insentif HP dikali ${persen.toStringAsFixed(0)}% (tier sementara ${r['tier'] ?? '-'}); '
-            'IoT selalu 100%. Angka akhir mengikuti tier di akhir bulan.',
+            'Insentif HP & IoT dikali ${persen.toStringAsFixed(0)}% (tier sementara ${r['tier'] ?? '-'}); '
+            'insentif Avanto selalu 100%. Angka akhir mengikuti tier di akhir bulan.',
             style: Theme.of(ctx).textTheme.bodySmall,
           ),
           const SizedBox(height: 12),
@@ -108,9 +109,13 @@ class _InsentifHariCardState extends State<InsentifHariCard> {
           const Divider(height: 24),
           _baris('Insentif HP penuh', rupiah(toNum(r['total_hp']))),
           _baris('Insentif HP x ${persen.toStringAsFixed(0)}%', rupiah(toNum(r['total_hp_tier'])), tebal: true),
-          _baris('Insentif IoT (100%)', rupiah(toNum(r['total_iot'])), tebal: true),
+          _baris('Insentif IoT penuh', rupiah(toNum(r['total_iot']))),
+          _baris('Insentif IoT x ${persen.toStringAsFixed(0)}%', rupiah(toNum(r['total_iot_tier'])), tebal: true),
+          for (final a in asList(r['avanto']))
+            _baris('Avanto: ${a['nama']} x${a['qty']}', rupiah(toNum(a['insentif']))),
+          _baris('Insentif Avanto (100%)', rupiah(toNum(r['total_avanto'])), tebal: true),
           const Divider(height: 16),
-          _baris('TOTAL', rupiah(toNum(r['total_hp_tier']) + toNum(r['total_iot'])), tebal: true),
+          _baris('TOTAL', rupiah(toNum(r['total_hp_tier']) + toNum(r['total_iot_tier']) + toNum(r['total_avanto'])), tebal: true),
         ]),
       ),
     );

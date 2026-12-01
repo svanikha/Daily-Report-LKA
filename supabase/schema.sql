@@ -1113,12 +1113,13 @@ begin
     'gaji_pokok', round(v_gaji),
     'insentif_hp_penuh', v_ins_hp,
     'insentif_hp', round(v_ins_hp * v_persen / 100),
-    'insentif_iot', v_ins_iot,
+    'insentif_iot_penuh', v_ins_iot,
+    'insentif_iot', round(v_ins_iot * v_persen / 100),
     'bonus', v_bonus,
     'denda', v_denda,
     'total_bonus', v_tot_bonus,
     'total_denda', v_tot_denda,
-    'total', round(v_gaji + v_ins_hp * v_persen / 100 + v_ins_iot + v_tot_bonus - v_tot_denda),
+    'total', round(v_gaji + (v_ins_hp + v_ins_iot) * v_persen / 100 + v_tot_bonus - v_tot_denda),
     'tiers', v_tiers
   );
 end $$;
@@ -1146,7 +1147,11 @@ begin
   end;
   with x as (
     select s.tipe, s.nama_produk, s.qty, s.created_at,
-           public.insentif_unit(v_trainer, v_b, s.kode, s.tipe, s.grup, s.harga) as per_unit
+           public.insentif_unit(v_trainer, v_b, s.kode, s.tipe, s.grup, s.harga) as per_unit,
+           case when s.cara_bayar = 'Avanto' then coalesce((select l.nilai from public.insentif_lain l
+              where l.trainer_id = v_trainer and l.bulan = v_b and l.kode =
+                case when s.harga < 2000000 then 'avanto_lt2' when s.harga < 5000000 then 'avanto_2to5' else 'avanto_gt5' end), 0)
+           else 0 end as per_avanto
       from public.sales s
      where s.pc_id = p_pc and s.tanggal = p_tanggal
   )
@@ -1157,6 +1162,11 @@ begin
     'total_hp', coalesce((select sum(qty * per_unit) from x where tipe = 'HP'), 0),
     'total_hp_tier', coalesce((select sum(qty * per_unit) from x where tipe = 'HP'), 0) * v_persen / 100,
     'total_iot', coalesce((select sum(qty * per_unit) from x where tipe = 'IOT'), 0),
+    'total_iot_tier', coalesce((select sum(qty * per_unit) from x where tipe = 'IOT'), 0) * v_persen / 100,
+    -- Insentif tambahan Avanto: 100%, tanpa pengaruh KPI
+    'total_avanto', coalesce((select sum(qty * per_avanto) from x where per_avanto > 0), 0),
+    'avanto', coalesce((select jsonb_agg(jsonb_build_object('nama', nama_produk, 'qty', qty, 'per_unit', per_avanto, 'insentif', qty * per_avanto)
+                order by created_at) from x where per_avanto > 0), '[]'::jsonb),
     'rows', coalesce((select jsonb_agg(jsonb_build_object(
                 'tipe', tipe, 'nama', nama_produk, 'qty', qty, 'per_unit', per_unit, 'insentif', qty * per_unit)
                 order by tipe, created_at) from x), '[]'::jsonb)
