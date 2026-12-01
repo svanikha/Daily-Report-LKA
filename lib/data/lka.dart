@@ -45,6 +45,9 @@ class HariKerja {
   }
 
   double get timegone => hariKe / totalHari * 100;
+  /// Estimasi akhir bulan mengikuti timegone: capaian ÷ timegone (mis. 30 unit di timegone 50% → 60 unit).
+  num estimasi(num capai) => timegone > 0 ? capai * 100 / timegone : capai;
+
   String get timegoneText => '$hariKe/$totalHari = ${timegone.toStringAsFixed(0)}%';
 
   num perHari(num target, num capai) {

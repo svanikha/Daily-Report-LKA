@@ -29,6 +29,7 @@ import 'organisasi_screen.dart';
 import 'produk_screen.dart';
 import 'rekap_stok_screen.dart';
 import '../../widgets/lapor_nosell.dart';
+import '../../widgets/laporan_trainer.dart';
 import 'storage_screen.dart';
 import 'target_sales_screen.dart';
 import 'target_screen.dart';
@@ -352,6 +353,14 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
           SebaranPcCard(pcs: pcs, onTapPc: _bukaPc),
         ],
         if (_level == 'trainer') ...[
+          LaporanTrainerCard(
+            nama: _trainer != null ? '${_trainer!['trainer']}' : me.nama,
+            tanggal: _tanggal,
+            hk: hk,
+            bulan: asMap(_b['bulan']),
+            target: asMap(_b['target']),
+            pcs: pcs,
+          ),
           peringkatSales,
           SebaranPcCard(pcs: pcs, onTapPc: _bukaPc),
         ],
@@ -394,10 +403,12 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
           child: ListTile(leading: Icon(icon), title: Text(title), subtitle: Text(sub), trailing: const Icon(Icons.chevron_right), onTap: () => go(page)),
         );
     return ListView(padding: const EdgeInsets.all(12), children: [
-      const InfoBanner('Akun Manajer LKA hanya untuk memantau. Semua data bisa dilihat, tetapi tidak bisa diubah.',
+      const InfoBanner('Akun Manajer LKA hanya untuk memantau. Semua data bisa dilihat; yang bisa diatur hanya Trainer, Sales & area.',
           icon: Icons.visibility),
       const SectionHeader('Data'),
       item(Icons.inventory, 'Rekap stok & DOS', 'Stok semua area & per area Sales', RekapStokScreen(tanggal: _tanggal)),
+      item(Icons.account_tree, 'Sales, Trainer & area', 'Tambah/ubah Trainer & Sales, area Sales, penugasan Trainer → Sales',
+          const OrganisasiScreen()),
       item(Icons.table_chart, 'Export data Excel', 'Ringkasan harian, penjualan, stok, MS, cek limit (semua area)', const ExportScreen()),
       item(Icons.history, 'Riwayat perubahan', 'Produk, harga, KPI, dan target', const AuditScreen()),
       const SectionHeader('Akun'),

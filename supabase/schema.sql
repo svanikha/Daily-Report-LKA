@@ -444,6 +444,12 @@ language sql stable security definer set search_path = public as $$
   select coalesce(public.my_role() in ('rgm', 'mt', 'manajer', 'trainer', 'sales'), false)
 $$;
 
+-- Atur organisasi (Trainer, Sales, area): MT, RGM, dan Manajer LKA
+create or replace function public.is_atur_org() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(public.my_role() in ('mt', 'rgm', 'manajer'), false)
+$$;
+
 -- Boleh mengubah data (Manajer LKA hanya melihat)
 create or replace function public.is_pengubah() returns boolean
 language sql stable security definer set search_path = public as $$
@@ -1490,7 +1496,7 @@ create or replace function public.simpan_atasan(p_id uuid, p_nama text, p_role t
 language plpgsql security definer set search_path = public, auth as $$
 declare v public.profiles; v_id uuid;
 begin
-  if not public.is_mt() then raise exception 'Hanya Manajer Trainer'; end if;
+  if not public.is_atur_org() then raise exception 'Hanya MT, RGM, atau Manajer LKA'; end if;
   if p_role not in ('trainer', 'sales') then raise exception 'Jabatan harus Trainer atau Sales'; end if;
   if coalesce(trim(p_nama), '') = '' then raise exception 'Nama wajib diisi'; end if;
   if p_id is null then
@@ -1512,7 +1518,7 @@ create or replace function public.simpan_area(p_id int, p_nama text, p_sales uui
 language plpgsql security definer set search_path = public as $$
 declare v_id int;
 begin
-  if not public.is_mt() then raise exception 'Hanya Manajer Trainer'; end if;
+  if not public.is_atur_org() then raise exception 'Hanya MT, RGM, atau Manajer LKA'; end if;
   if coalesce(trim(p_nama), '') = '' then raise exception 'Nama area wajib diisi'; end if;
   if p_sales is not null and not exists (select 1 from public.profiles where id = p_sales and role = 'sales') then
     raise exception 'Sales tidak ditemukan';
@@ -1529,7 +1535,7 @@ end $$;
 create or replace function public.set_trainer_sales(p_sales uuid, p_trainer uuid) returns void
 language plpgsql security definer set search_path = public as $$
 begin
-  if not public.is_mt() then raise exception 'Hanya Manajer Trainer'; end if;
+  if not public.is_atur_org() then raise exception 'Hanya MT, RGM, atau Manajer LKA'; end if;
   if p_trainer is null then
     delete from public.trainer_sales where sales_id = p_sales;
     return;
@@ -2003,6 +2009,8 @@ begin
           'value', coalesce((select sum(subtotal) from s where s.pc_id = pc.id and (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0),
           'unit_hari', coalesce((select sum(qty) from h where h.pc_id = pc.id and (tipe = 'HP' or (tipe = 'IOT' and harga >= 2000000))), 0),
           'iot', coalesce((select sum(qty) from s where s.pc_id = pc.id and tipe = 'IOT'), 0),
+          'fokus', coalesce((select sum(qty) from s where s.pc_id = pc.id and fokus is not null), 0),
+          'target_fokus', (select nilai from public.pc_targets where pc_id = pc.id and bulan = v_bulan and jenis = 'fokus'),
           'nosell', (select nosell from pc_ns where pc_ns.id = pc.id),
           'iot_hari', coalesce((select sum(qty) from h where h.pc_id = pc.id and tipe = 'IOT'), 0),
           'nosell_hari', exists (select 1 from public.checkins c where c.pc_id = pc.id and c.tanggal = p_tanggal and c.modul = 'penjualan'),

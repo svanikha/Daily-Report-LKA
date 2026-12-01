@@ -486,7 +486,13 @@ class _PencapaianStatusPcCardState extends State<PencapaianStatusPcCard> {
                 style: TextStyle(fontWeight: FontWeight.w600, color: _warnaPct(u, tu, hk), fontSize: 12.5)),
             Text('${rupiahSingkat(v)} · ${_pct(v, tv)}',
                 style: TextStyle(fontWeight: FontWeight.w600, color: _warnaPct(v, tv, hk), fontSize: 12.5)),
-            if (toNum(r['iot']) > 0) Text('IoT ${angka(toNum(r['iot']))}', style: const TextStyle(fontSize: 11)),
+            Text('IoT ${angka(toNum(r['iot']))} · Fokus ${angka(toNum(r['fokus']))}', style: const TextStyle(fontSize: 11)),
+            Text(
+                'Est. ${angka(hk.estimasi(u).round())} unit · ${rupiahSingkat(hk.estimasi(v))}',
+                style: TextStyle(fontSize: 11, color: Colors.indigo.shade700, fontWeight: FontWeight.w600)),
+            Text(
+                'Est. IoT ${angka(hk.estimasi(toNum(r['iot'])).round())} · Fokus ${angka(hk.estimasi(toNum(r['fokus'])).round())}',
+                style: TextStyle(fontSize: 11, color: Colors.indigo.shade700)),
           ]),
         ]),
       ),

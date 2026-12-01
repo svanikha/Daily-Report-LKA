@@ -227,6 +227,10 @@ class _Metrik extends StatelessWidget {
         ),
         const SizedBox(height: 5),
         Text(bawah, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: warnaBawah)),
+        Text(
+            'Estimasi ${fmt(hk.estimasi(capai).round())}'
+            '${adaTarget ? ' (${(hk.estimasi(capai) / target * 100).toStringAsFixed(0)}%)' : ''}',
+            style: TextStyle(fontSize: 11, color: Colors.indigo.shade700, fontWeight: FontWeight.w600)),
         if (hariIni > 0)
           Text('+${fmt(hariIni)} hari ini', style: TextStyle(fontSize: 11, color: Colors.grey.shade700)),
         if (onTap != null)

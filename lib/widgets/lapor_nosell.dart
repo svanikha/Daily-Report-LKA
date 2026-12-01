@@ -19,6 +19,7 @@ class LaporNosellCard extends StatefulWidget {
 class _LaporNosellCardState extends State<LaporNosellCard> {
   final Set<String> _pilih = {};
   bool _busy = false;
+  bool _buka = false; // daftar PC muncul hanya setelah kartu diketuk
 
   List<Map<String, dynamic>> get _calon => [
         for (final p in widget.pcs)
@@ -72,7 +73,9 @@ class _LaporNosellCardState extends State<LaporNosellCard> {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
+          InkWell(
+            onTap: () => setState(() => _buka = !_buka),
+            child: Row(children: [
             const Icon(Icons.report_off, color: Colors.red),
             const SizedBox(width: 8),
             Expanded(
@@ -80,7 +83,10 @@ class _LaporNosellCardState extends State<LaporNosellCard> {
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
             ),
             Pill('NOSELL $_sudahNosell PC', color: _sudahNosell > 0 ? Colors.red.shade700 : Colors.green.shade700),
+            Icon(_buka ? Icons.expand_less : Icons.expand_more),
           ]),
+          ),
+          if (_buka) ...[
           const SizedBox(height: 4),
           Text(
             calon.isEmpty
@@ -119,6 +125,7 @@ class _LaporNosellCardState extends State<LaporNosellCard> {
               label: Text('Tandai NOSELL (${_pilih.length} PC)'),
               style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700, minimumSize: const Size.fromHeight(44)),
             ),
+          ],
           ],
         ]),
       ),

@@ -22,6 +22,9 @@ class _OrganisasiScreenState extends State<OrganisasiScreen> {
   List<Map<String, dynamic>> _areas = [];
   Map<String, String> _trainerDari = {}; // sales_id -> trainer_id
 
+  bool get _mt => Session.current?.isMt ?? false;
+  bool _salesAktif(String? id) => _orang.any((p) => p['id'] == id && p['aktif'] == true);
+
   List<Map<String, dynamic>> _role(String r) => _orang.where((p) => p['role'] == r).toList();
   String _nama(String? id) => '${_orang.where((p) => p['id'] == id).firstOrNull?['nama'] ?? '-'}';
 
@@ -197,8 +200,8 @@ class _OrganisasiScreenState extends State<OrganisasiScreen> {
           itemBuilder: (_) => [
             const PopupMenuItem(value: 'ubah', child: Text('Ubah nama / aktif')),
             if (sales) const PopupMenuItem(value: 'trainer', child: Text('Atur Trainer')),
-            if (p['auth_uid'] != null) const PopupMenuItem(value: 'atur', child: Text('Atur password baru')),
-            if (p['auth_uid'] != null) const PopupMenuItem(value: 'reset', child: Text('Reset (buat password sendiri)')),
+            if (_mt && p['auth_uid'] != null) const PopupMenuItem(value: 'atur', child: Text('Atur password baru')),
+            if (_mt && p['auth_uid'] != null) const PopupMenuItem(value: 'reset', child: Text('Reset (buat password sendiri)')),
           ],
         ),
       ),
@@ -238,7 +241,9 @@ class _OrganisasiScreenState extends State<OrganisasiScreen> {
                       child: ListTile(
                         leading: const Icon(Icons.map),
                         title: Text('${a['nama']}'),
-                        subtitle: Text('Sales: ${a['sales_id'] == null ? '-' : _nama(a['sales_id'] as String?)}'
+                        subtitle: Text('${a['aktif'] == false ? '(area nonaktif) ' : ''}'
+                            'Sales: ${a['sales_id'] == null ? '-' : _nama(a['sales_id'] as String?)}'
+                            '${a['sales_id'] != null && !_salesAktif(a['sales_id'] as String?) ? ' (NONAKTIF: ketuk untuk pindah ke Sales lain)' : ''}'
                             ' · Trainer: ${a['sales_id'] == null || _trainerDari[a['sales_id']] == null ? '-' : _nama(_trainerDari[a['sales_id']])}'),
                         trailing: const Icon(Icons.edit_outlined),
                         onTap: _busy ? null : () => _formArea(a),
