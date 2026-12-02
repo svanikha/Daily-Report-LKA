@@ -261,6 +261,23 @@ create policy po_reno17_write on public.po_reno17 for all to authenticated
   using (public.can_write_sales(store_id, pc_id, tanggal)) with check (public.can_write_sales(store_id, pc_id, tanggal));
 grant select, insert, update, delete on public.po_reno17 to authenticated;
 
+-- Pengumuman di halaman utama semua akun (di atas produk fokus). Diatur MT / RGM / Manajer LKA.
+create table if not exists public.pengumuman (
+  id bigserial primary key,
+  teks text not null check (length(trim(teks)) > 0),
+  urutan int not null default 0,
+  aktif boolean not null default true,
+  dibuat_pada timestamptz not null default now()
+);
+alter table public.pengumuman enable row level security;
+drop policy if exists pengumuman_select on public.pengumuman;
+create policy pengumuman_select on public.pengumuman for select to authenticated using (true);
+drop policy if exists pengumuman_write on public.pengumuman;
+create policy pengumuman_write on public.pengumuman for all to authenticated
+  using (public.is_atur_org()) with check (public.is_atur_org());
+grant select, insert, update, delete on public.pengumuman to authenticated;
+grant usage on sequence public.pengumuman_id_seq to authenticated;
+
 create table if not exists public.daily_reports (
   pc_id uuid not null references public.profiles(id),
   tanggal date not null,
@@ -430,7 +447,8 @@ create table if not exists public.insentif_lain (
 -- avanto_*: insentif tambahan per unit untuk penjualan cara bayar Avanto (< 2 jt, 2-5 jt, 5 jt ke atas)
 alter table public.insentif_lain drop constraint if exists insentif_lain_kode_check;
 alter table public.insentif_lain add constraint insentif_lain_kode_check
-  check (kode in ('hp_lt2', 'hp_2to3', 'hp_gt3', 'hp_reno', 'hp_find', 'iot_lain', 'avanto_lt2', 'avanto_2to5', 'avanto_gt5'));
+  check (kode in ('hp_lt2', 'hp_2to3', 'hp_gt3', 'hp_reno', 'hp_find', 'iot_lain', 'avanto_lt2', 'avanto_2to5', 'avanto_gt5', 'po_reno17'));
+-- po_reno17: bonus per unit PO Reno 17 Series (cair 100%, tanpa pengaruh KPI)
 
 -- Bonus per unit untuk setiap tipe fokus (label products.fokus) di wilayah Trainer.
 -- Tipe fokus dipilih MT / Trainer dari list produk (RPC atur_fokus); bonus = nilai x unit terjual bulan itu.
@@ -881,7 +899,8 @@ begin
   insert into public.insentif_lain (trainer_id, bulan, kode, nilai) values
     (p_trainer, b, 'hp_lt2', 15000), (p_trainer, b, 'hp_2to3', 30000), (p_trainer, b, 'hp_gt3', 50000),
     (p_trainer, b, 'hp_reno', 100000), (p_trainer, b, 'hp_find', 120000), (p_trainer, b, 'iot_lain', 0),
-    (p_trainer, b, 'avanto_lt2', 15000), (p_trainer, b, 'avanto_2to5', 20000), (p_trainer, b, 'avanto_gt5', 25000);
+    (p_trainer, b, 'avanto_lt2', 15000), (p_trainer, b, 'avanto_2to5', 20000), (p_trainer, b, 'avanto_gt5', 25000),
+    (p_trainer, b, 'po_reno17', 50000);
   insert into public.insentif_produk (trainer_id, bulan, kode, nilai)
   select p_trainer, b, kode, insentif_awal from public.produk_master where insentif_awal is not null
   on conflict do nothing;
@@ -1124,6 +1143,13 @@ begin
         'grup', null, 'capai', a.unit, 'jumlah', v_amt * a.unit));
     end if;
   end loop;
+  -- Bonus PO Reno 17 Series per unit (100%)
+  v_amt := coalesce((select nilai from public.insentif_lain where trainer_id = v_trainer and bulan = v_b and kode = 'po_reno17'), 0);
+  v_m := coalesce((select sum(o.qty) from public.po_reno17 o where o.pc_id = p_pc and o.tanggal between v_awal and p_tanggal), 0);
+  if v_amt > 0 and v_m > 0 then
+    v_bonus := v_bonus || jsonb_build_array(jsonb_build_object(
+      'nama', 'Bonus PO Reno 17 Series (' || v_amt || '/unit)', 'grup', null, 'capai', v_m, 'jumlah', v_amt * v_m));
+  end if;
   select coalesce(sum((e ->> 'jumlah')::numeric), 0) into v_tot_bonus from jsonb_array_elements(v_bonus) e;
   select coalesce(sum((e ->> 'jumlah')::numeric), 0) into v_tot_denda from jsonb_array_elements(v_denda) e;
 
@@ -1166,11 +1192,13 @@ declare
   v_tier text;
   v_est jsonb;
   r jsonb;
+  v_po bigint;
 begin
   if not public.can_view_pc(p_pc) then raise exception 'Akses ditolak'; end if;
   v_trainer := public.area_trainer(public.store_area(public.pc_store(p_pc)));
   v_b := public.bulan_kpi(v_trainer, p_tanggal);
   if v_b is null then return jsonb_build_object('ada_aturan', false); end if;
+  v_po := coalesce((select nilai from public.insentif_lain where trainer_id = v_trainer and bulan = v_b and kode = 'po_reno17'), 0);
   begin
     v_est := public.estimasi_gaji(p_pc, p_tanggal);
     v_persen := coalesce((v_est->>'persen_insentif')::numeric, 100);
@@ -1199,6 +1227,10 @@ begin
     'total_avanto', coalesce((select sum(qty * per_avanto) from x where per_avanto > 0), 0),
     'avanto', coalesce((select jsonb_agg(jsonb_build_object('nama', nama_produk, 'qty', qty, 'per_unit', per_avanto, 'insentif', qty * per_avanto)
                 order by created_at) from x where per_avanto > 0), '[]'::jsonb),
+    -- Bonus PO Reno 17 Series hari ini: 100%
+    'total_po', coalesce((select sum(o.qty) from public.po_reno17 o where o.pc_id = p_pc and o.tanggal = p_tanggal), 0) * v_po,
+    'po', coalesce((select jsonb_agg(jsonb_build_object('nama', o.varian || ' ' || o.warna, 'qty', o.qty, 'per_unit', v_po, 'insentif', o.qty * v_po)
+                order by o.created_at) from public.po_reno17 o where o.pc_id = p_pc and o.tanggal = p_tanggal and v_po > 0), '[]'::jsonb),
     'rows', coalesce((select jsonb_agg(jsonb_build_object(
                 'tipe', tipe, 'nama', nama_produk, 'qty', qty, 'per_unit', per_unit, 'insentif', qty * per_unit)
                 order by tipe, created_at) from x), '[]'::jsonb)
@@ -2634,8 +2666,8 @@ select * from (values
   ('HP', 'A6X [6/128]', 'A Series', 3599000, null, 5, 45000),
   ('HP', 'A6X [8/128]', 'A Series', 3899000, null, 6, 50000),
   ('HP', 'A6X [6/256]', 'A Series', 3999000, null, 7, 55000),
-  ('HP', 'A6C [4/64]', 'A Series', 2799000, null, 8, 30000),
-  ('HP', 'A6C [4/128]', 'A Series', 3199000, null, 9, 40000),
+  ('HP', 'A6C [4/64]', 'A Series', 2799000, null, 8, 35000),
+  ('HP', 'A6C [4/128]', 'A Series', 3199000, null, 9, 45000),
   ('HP', 'A6 [6/128]', 'A Series', 4299000, null, 10, 90000),
   ('HP', 'A6 [6/256]', 'A Series', 4799000, null, 11, 110000),
   ('HP', 'A6S [8/128]', 'A Series', 4999000, null, 12, 90000),

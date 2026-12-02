@@ -38,6 +38,7 @@ const _lainLabel = {
   'avanto_lt2': 'Avanto: harga < 2 jt',
   'avanto_2to5': 'Avanto: harga 2-5 jt',
   'avanto_gt5': 'Avanto: harga 5 jt ke atas',
+  'po_reno17': 'Bonus PO Reno 17 Series (per unit PO)',
 };
 
 /// KPI & insentif per WILAYAH TRAINER per bulan: UMR, tier, potongan gaji, bonus & denda, insentif per produk.
@@ -491,7 +492,7 @@ class _KpiScreenState extends State<KpiScreen> {
   Widget _tabInsentif(String tipe) {
     final list = _produk.where((p) => p['tipe'] == tipe).toList();
     final kodeLain = tipe == 'HP' ? ['hp_lt2', 'hp_2to3', 'hp_gt3', 'hp_reno', 'hp_find'] : ['iot_lain'];
-    const kodeAvanto = ['avanto_lt2', 'avanto_2to5', 'avanto_gt5'];
+    const kodeAvanto = ['avanto_lt2', 'avanto_2to5', 'avanto_gt5', 'po_reno17'];
     String? grup;
     final rows = <Widget>[];
     for (final p in list) {
@@ -510,7 +511,7 @@ class _KpiScreenState extends State<KpiScreen> {
           const SectionHeader('Produk lain (tidak ada di daftar)'),
           for (final k in kodeLain) _nilaiRow(_lainLabel[k]!, _lain[k]!),
           if (tipe == 'HP') ...[
-            const SectionHeader('Insentif tambahan Avanto (HP & IoT, per unit, dibayar 100%)'),
+            const SectionHeader('Insentif tambahan Avanto & bonus PO Reno 17 (per unit, dibayar 100%)'),
             for (final k in kodeAvanto) _nilaiRow(_lainLabel[k]!, _lain[k]!),
           ],
         ]),

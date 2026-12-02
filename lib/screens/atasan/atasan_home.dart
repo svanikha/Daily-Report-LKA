@@ -30,6 +30,7 @@ import 'produk_screen.dart';
 import 'rekap_stok_screen.dart';
 import '../../widgets/lapor_nosell.dart';
 import '../../widgets/laporan_trainer.dart';
+import '../../widgets/pengumuman_card.dart';
 import '../../widgets/produk_fokus_card.dart';
 import 'storage_screen.dart';
 import 'target_sales_screen.dart';
@@ -270,6 +271,7 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
     if (!laporan) {
       // ---------------- BERANDA: ringkasan pencapaian ----------------
       out.addAll([
+        const PengumumanCard(),
         ProdukFokusCard(
           fokus: asList(_b['fokus_list']),
           reno17: asMap(_b['reno17']),

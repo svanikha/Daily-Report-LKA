@@ -19,6 +19,7 @@ import 'ms_allbrand_screen.dart';
 import 'stok_kompetitor_screen.dart';
 import 'penjualan_bulan_screen.dart';
 import 'po_reno17_screen.dart';
+import '../../widgets/pengumuman_card.dart';
 import '../../widgets/produk_fokus_card.dart';
 import 'penjualan_screen.dart';
 import 'stok_screen.dart';
@@ -160,6 +161,7 @@ class HariPcViewState extends State<HariPcView> {
               icon: Icons.beach_access, color: Colors.teal),
         if (_laporan) ..._bagianLaporan(me),
         if (_beranda) ...[
+          const PengumumanCard(),
           ProdukFokusCard(
             fokus: asList(_r['fokus_list']),
             reno17: asMap(_r['reno17']),
