@@ -31,6 +31,7 @@ import 'rekap_stok_screen.dart';
 import '../../widgets/lapor_nosell.dart';
 import '../../widgets/laporan_trainer.dart';
 import '../../widgets/pengumuman_card.dart';
+import '../../widgets/reno17_heroes.dart';
 import '../../widgets/produk_fokus_card.dart';
 import 'storage_screen.dart';
 import 'target_sales_screen.dart';
@@ -280,6 +281,7 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
           tanggal: _tanggal,
           onTapRiwayat: () => _riwayat('FOKUS'),
         ),
+        Reno17HeroesCard(tanggal: _tanggal),
         TimegoneBar(hk: hk, tampilSisa: false),
         KalenderPenjualan(
           key: ValueKey('kal-${_filter.key}-$_kalRev'),

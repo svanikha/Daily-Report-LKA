@@ -20,6 +20,7 @@ import 'stok_kompetitor_screen.dart';
 import 'penjualan_bulan_screen.dart';
 import 'po_reno17_screen.dart';
 import '../../widgets/pengumuman_card.dart';
+import '../../widgets/reno17_heroes.dart';
 import '../../widgets/produk_fokus_card.dart';
 import 'penjualan_screen.dart';
 import 'stok_screen.dart';
@@ -172,6 +173,7 @@ class HariPcViewState extends State<HariPcView> {
             labelTombolPo: t.bolehIsiPenjualan ? 'Input / lihat PO Reno 17' : 'Lihat PO Reno 17',
             onTapRiwayat: () => _open(PenjualanBulanScreen(toko: t, tipe: 'FOKUS')),
           ),
+          Reno17HeroesCard(tanggal: t.tanggal),
           if (widget.bagian == BagianPc.semua) const SectionHeader('Pencapaian'),
           TargetHarianCard(
             bulan: bulan,
