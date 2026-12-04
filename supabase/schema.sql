@@ -416,7 +416,7 @@ create table if not exists public.kpi_aturan (
   bulan date not null,
   jenis text not null check (jenis in ('bonus', 'denda')),
   nama text not null,
-  metrik text not null check (metrik in ('unit_hp', 'value_hp', 'unit_fokus', 'unit_a7_reno', 'unit_iot', 'unit_produk', 'cek_limit')),
+  metrik text not null,
   filter text,
   batas_min numeric not null default 0,
   batas_max numeric,
@@ -426,6 +426,11 @@ create table if not exists public.kpi_aturan (
   urutan int not null default 0
 );
 create index if not exists kpi_aturan_idx on public.kpi_aturan(trainer_id, bulan, jenis, urutan);
+-- unit_reno17: sell out Reno 17 Series; unit_po: PO Reno 17 (filter opsional 'YYYY-MM-DD..YYYY-MM-DD' = periode)
+-- pc_bintang: unit Reno 17 jika unit All Type >= filter; unit_mingguan: unit All Type per minggu (1-7, 8-14, 15-21, 22-akhir)
+alter table public.kpi_aturan drop constraint if exists kpi_aturan_metrik_check;
+alter table public.kpi_aturan add constraint kpi_aturan_metrik_check check (metrik in ('unit_hp', 'value_hp', 'unit_fokus', 'unit_a7_reno',
+  'unit_iot', 'unit_produk', 'cek_limit', 'unit_reno17', 'unit_po', 'pc_bintang', 'unit_mingguan'));
 
 -- Insentif per unit produk, mengacu ke kode produk (sama di semua area)
 create table if not exists public.insentif_produk (
@@ -889,13 +894,17 @@ begin
     (p_trainer, b, 'bonus', 'Bonus HP 50 unit', 'unit_hp', null, 50, null, 500000, false, 'bonus_hp', 3),
     (p_trainer, b, 'bonus', 'Bonus HP 60 unit', 'unit_hp', null, 60, null, 600000, false, 'bonus_hp', 4),
     (p_trainer, b, 'bonus', 'Bonus HP 70 unit ke atas', 'unit_hp', null, 70, null, 800000, false, 'bonus_hp', 5),
-    (p_trainer, b, 'bonus', 'Tipe fokus 5-10 unit (30K/unit)', 'unit_fokus', null, 5, 10, 30000, true, 'bonus_fokus', 6),
-    (p_trainer, b, 'bonus', 'Tipe fokus 11 unit ke atas (50K/unit)', 'unit_fokus', null, 11, null, 50000, true, 'bonus_fokus', 7),
     (p_trainer, b, 'bonus', 'IoT 10 unit ke atas', 'unit_iot', null, 10, null, 200000, false, 'bonus_iot', 8),
     (p_trainer, b, 'bonus', 'Enco Air 5 Series minimal 3 unit', 'unit_produk', 'Air5', 3, null, 200000, false, 'bonus_enco', 9),
-    (p_trainer, b, 'denda', 'A7 Pro + Reno Series 0 unit', 'unit_a7_reno', null, 1, null, 200000, false, null, 1),
-    (p_trainer, b, 'denda', 'IoT 0 unit', 'unit_iot', null, 1, null, 100000, false, null, 2),
-    (p_trainer, b, 'denda', 'Cek limit Avanto kurang dari 20 kali (10K/kekurangan)', 'cek_limit', 'Avanto', 20, null, 10000, true, null, 3);
+    (p_trainer, b, 'bonus', 'PC Bintang Junior (AT 40 + Reno 17 3 unit)', 'pc_bintang', '40', 3, null, 50000, false, 'pc_bintang', 20),
+    (p_trainer, b, 'bonus', 'PC Bintang Senior (AT 40 + Reno 17 5 unit)', 'pc_bintang', '40', 5, null, 100000, false, 'pc_bintang', 21),
+    (p_trainer, b, 'bonus', 'PC Bintang Elite (AT 40 + Reno 17 7 unit)', 'pc_bintang', '40', 7, null, 150000, false, 'pc_bintang', 22),
+    (p_trainer, b, 'bonus', 'Bonus weekly 10-13 unit', 'unit_mingguan', null, 10, 13, 100000, false, null, 30),
+    (p_trainer, b, 'bonus', 'Bonus weekly 14-16 unit', 'unit_mingguan', null, 14, 16, 150000, false, null, 31),
+    (p_trainer, b, 'bonus', 'Bonus weekly 17 unit ke atas', 'unit_mingguan', null, 17, null, 200000, false, null, 32),
+    (p_trainer, b, 'denda', 'No sale Reno 17 Series', 'unit_reno17', null, 1, null, 200000, false, null, 1),
+    (p_trainer, b, 'denda', 'No sale IoT', 'unit_iot', null, 1, null, 200000, false, null, 2),
+    (p_trainer, b, 'denda', 'Cek limit Avanto kurang dari 10 kali', 'cek_limit', 'Avanto', 10, null, 100000, false, null, 3);
   insert into public.insentif_lain (trainer_id, bulan, kode, nilai) values
     (p_trainer, b, 'hp_lt2', 15000), (p_trainer, b, 'hp_2to3', 30000), (p_trainer, b, 'hp_gt3', 50000),
     (p_trainer, b, 'hp_reno', 100000), (p_trainer, b, 'hp_find', 120000), (p_trainer, b, 'iot_lain', 0),
@@ -1039,6 +1048,7 @@ declare
   v_tot_bonus numeric := 0;
   v_tot_denda numeric := 0;
   v_tiers jsonb;
+  v_d1 date; v_d2 date; v_w int; v_wu numeric;
 begin
   if not public.can_view_pc(p_pc) then raise exception 'Akses ditolak'; end if;
   v_trainer := public.area_trainer(public.store_area(v_store));
@@ -1082,7 +1092,36 @@ begin
   end if;
 
   for a in select * from public.kpi_aturan where trainer_id = v_trainer and bulan = v_b order by jenis, urutan, id loop
+    -- Periode khusus (filter 'YYYY-MM-DD..YYYY-MM-DD') untuk metrik Reno 17 / PO
+    v_d1 := v_awal; v_d2 := p_tanggal;
+    if a.metrik in ('unit_reno17', 'unit_po') and a.filter ~ '^\d{4}-\d{2}-\d{2}\.\.\d{4}-\d{2}-\d{2}$' then
+      v_d1 := greatest(v_awal, split_part(a.filter, '..', 1)::date);
+      v_d2 := least(p_tanggal, split_part(a.filter, '..', 2)::date);
+    end if;
+    -- Bonus weekly: dinilai per minggu (1-7, 8-14, 15-21, 22-akhir bulan), dijumlah antar minggu
+    if a.metrik = 'unit_mingguan' then
+      if a.jenis = 'bonus' then
+        for v_w in 1..4 loop
+          v_d1 := v_awal + (v_w - 1) * 7;
+          v_d2 := least(p_tanggal, case when v_w = 4 then (v_awal + interval '1 month - 1 day')::date else v_awal + v_w * 7 - 1 end);
+          continue when v_d1 > p_tanggal;
+          v_wu := coalesce((select sum(x.qty) from public.sales x where x.pc_id = p_pc and x.tanggal between v_d1 and v_d2
+                              and (x.tipe = 'HP' or (x.tipe = 'IOT' and x.harga >= 2000000))), 0);
+          if v_wu >= a.batas_min and (a.batas_max is null or v_wu <= a.batas_max) then
+            v_bonus := v_bonus || jsonb_build_array(jsonb_build_object(
+              'nama', a.nama || ' (minggu ' || v_w || ')', 'grup', null, 'capai', v_wu, 'jumlah', a.nilai));
+          end if;
+        end loop;
+      end if;
+      continue;
+    end if;
     v_m := case a.metrik
+      when 'unit_reno17' then coalesce((select sum(x.qty) from public.sales x where x.pc_id = p_pc and x.tanggal between v_d1 and v_d2
+                                          and x.nama_produk ~* 'reno\s*17'), 0)
+      when 'unit_po' then coalesce((select sum(o.qty) from public.po_reno17 o where o.pc_id = p_pc and o.tanggal between v_d1 and v_d2), 0)
+      when 'pc_bintang' then case when v_unit >= coalesce(nullif(regexp_replace(coalesce(a.filter, ''), '[^0-9]', '', 'g'), '')::numeric, 0)
+                                  then coalesce((select sum(x.qty) from public.sales x where x.pc_id = p_pc and x.tanggal between v_awal and p_tanggal
+                                                   and x.nama_produk ~* 'reno\s*17'), 0) else 0 end
       when 'unit_hp' then v_unit
       when 'value_hp' then v_value
       when 'unit_fokus' then v_fokus
@@ -1198,7 +1237,11 @@ begin
   v_trainer := public.area_trainer(public.store_area(public.pc_store(p_pc)));
   v_b := public.bulan_kpi(v_trainer, p_tanggal);
   if v_b is null then return jsonb_build_object('ada_aturan', false); end if;
-  v_po := coalesce((select nilai from public.insentif_lain where trainer_id = v_trainer and bulan = v_b and kode = 'po_reno17'), 0);
+  v_po := coalesce((select nilai from public.insentif_lain where trainer_id = v_trainer and bulan = v_b and kode = 'po_reno17'), 0)
+        + coalesce((select sum(k.nilai) from public.kpi_aturan k
+                     where k.trainer_id = v_trainer and k.bulan = v_b and k.jenis = 'bonus' and k.metrik = 'unit_po' and k.per_unit and k.batas_min <= 1
+                       and (k.filter is null or k.filter !~ '^\d{4}-\d{2}-\d{2}\.\.\d{4}-\d{2}-\d{2}$'
+                            or p_tanggal between split_part(k.filter, '..', 1)::date and split_part(k.filter, '..', 2)::date)), 0);
   begin
     v_est := public.estimasi_gaji(p_pc, p_tanggal);
     v_persen := coalesce((v_est->>'persen_insentif')::numeric, 100);

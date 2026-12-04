@@ -26,6 +26,10 @@ const _metrikList = [
   ('unit_iot', 'Unit IoT'),
   ('unit_produk', 'Unit produk tertentu (isi filter nama)'),
   ('cek_limit', 'Jumlah cek limit (filter = nama leasing)'),
+  ('unit_reno17', 'Unit sell out Reno 17 Series (filter = periode)'),
+  ('unit_po', 'Unit PO Reno 17 Series (filter = periode)'),
+  ('pc_bintang', 'PC Bintang: unit Reno 17 jika All Type ≥ filter'),
+  ('unit_mingguan', 'Unit All Type per minggu (bonus weekly)'),
 ];
 
 const _lainLabel = {
@@ -475,7 +479,8 @@ class _KpiScreenState extends State<KpiScreen> {
     final v = await _form(a == null ? (jenis == 'bonus' ? 'Bonus baru' : 'Denda baru') : 'Ubah ${a['nama']}', [
       const _F('nama', 'Nama', _Tipe.teks, wajib: true),
       const _F('metrik', 'Dihitung dari', _Tipe.pilihan, wajib: true, pilihan: _metrikList),
-      const _F('filter', 'Filter (nama produk / leasing)', _Tipe.teks, bantuan: 'Contoh: Air5 atau Avanto'),
+      const _F('filter', 'Filter (nama produk / leasing / periode / minimal AT)', _Tipe.teks,
+          bantuan: 'Contoh: Air5, Avanto, 2026-12-23..2026-12-31 (periode Reno 17/PO), atau 40 (PC Bintang)'),
       _F('batas_min', jenis == 'bonus' ? 'Batas minimal' : 'Target minimal', _Tipe.desimal, wajib: true),
       if (jenis == 'bonus') const _F('batas_max', 'Batas maksimal', _Tipe.desimal, bantuan: 'Kosongkan jika ke atas'),
       const _F('nilai', 'Nilai (Rp)', _Tipe.angka, wajib: true),
