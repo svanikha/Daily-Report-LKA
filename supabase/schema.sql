@@ -339,12 +339,17 @@ create table if not exists public.sales_targets (
 create table if not exists public.pc_targets (
   pc_id uuid not null references public.profiles(id) on delete cascade,
   bulan date not null check (extract(day from bulan) = 1),
-  jenis text not null check (jenis in ('unit', 'value', 'fokus', 'iot', 'iot_value', 'po', 'reno17')),
+  jenis text not null,
   nilai numeric not null default 0 check (nilai >= 0),
   updated_by uuid references public.profiles(id),
   updated_at timestamptz not null default now(),
   primary key (pc_id, bulan, jenis)
 );
+
+-- minggu_1..minggu_4: target unit All Type per minggu (1-7, 8-14, 15-21, 22-akhir bulan) untuk bonus weekly
+alter table public.pc_targets drop constraint if exists pc_targets_jenis_check;
+alter table public.pc_targets add constraint pc_targets_jenis_check check (jenis in ('unit', 'value', 'fokus', 'iot', 'iot_value', 'po', 'reno17',
+  'minggu_1', 'minggu_2', 'minggu_3', 'minggu_4'));
 
 -- Riwayat perubahan produk, harga, KPI, dan target
 create table if not exists public.audit_log (
@@ -1107,6 +1112,9 @@ begin
           continue when v_d1 > p_tanggal;
           v_wu := coalesce((select sum(x.qty) from public.sales x where x.pc_id = p_pc and x.tanggal between v_d1 and v_d2
                               and (x.tipe = 'HP' or (x.tipe = 'IOT' and x.harga >= 2000000))), 0);
+          -- wajib mencapai target minggu itu (jika target sudah diunggah)
+          continue when v_wu < coalesce((select t.nilai from public.pc_targets t where t.pc_id = p_pc and t.bulan = v_awal
+                                            and t.jenis = 'minggu_' || v_w), 0);
           if v_wu >= a.batas_min and (a.batas_max is null or v_wu <= a.batas_max) then
             v_bonus := v_bonus || jsonb_build_array(jsonb_build_object(
               'nama', a.nama || ' (minggu ' || v_w || ')', 'grup', null, 'capai', v_wu, 'jumlah', a.nilai));
@@ -1978,6 +1986,21 @@ begin
           'hari', coalesce((select sum(qty) from h where h.fokus = l.label), 0)) order by l.label), '[]'::jsonb)
         from (select distinct p.fokus as label from public.products p
                where p.aktif and p.fokus is not null and p.area_id = v_area) l),
+    -- Target weekly: per minggu (1-7, 8-14, 15-21, 22-akhir), unit All Type vs target, plus tier bonus weekly
+    'mingguan', (select coalesce(jsonb_agg(jsonb_build_object(
+          'minggu', w.n, 'mulai', w.d1, 'selesai', w.d2,
+          'target', (select t.nilai from public.pc_targets t where t.pc_id = p_pc and t.bulan = v_bulan and t.jenis = 'minggu_' || w.n),
+          'unit', coalesce((select sum(qty) from s where s.tanggal between w.d1 and w.d2
+                              and (s.tipe = 'HP' or (s.tipe = 'IOT' and s.harga >= 2000000))), 0)) order by w.n), '[]'::jsonb)
+        from (select n, (v_bulan + (n - 1) * 7) as d1,
+                     case when n = 4 then v_akhir else v_bulan + n * 7 - 1 end as d2
+                from generate_series(1, 4) n) w),
+    'tier_mingguan', (select coalesce(jsonb_agg(jsonb_build_object('min', k.batas_min, 'max', k.batas_max, 'nilai', k.nilai)
+                                                order by k.batas_min), '[]'::jsonb)
+        from public.kpi_aturan k
+       where k.metrik = 'unit_mingguan' and k.jenis = 'bonus'
+         and k.trainer_id = public.area_trainer(v_area)
+         and k.bulan = public.bulan_kpi(public.area_trainer(v_area), p_tanggal)),
     -- PO & sell out Reno 17 Series (produk fokus)
     'reno17', (select jsonb_build_object(
         'po_hari', coalesce(sum(o.qty) filter (where o.tanggal = p_tanggal), 0),

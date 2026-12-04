@@ -21,6 +21,7 @@ import 'penjualan_bulan_screen.dart';
 import 'po_reno17_screen.dart';
 import '../../widgets/pengumuman_card.dart';
 import '../../widgets/reno17_heroes.dart';
+import '../../widgets/target_weekly.dart';
 import '../../widgets/produk_fokus_card.dart';
 import 'penjualan_screen.dart';
 import 'stok_screen.dart';
@@ -182,6 +183,11 @@ class HariPcViewState extends State<HariPcView> {
             hk: hk,
             manual: _r['target_harian'] == null ? null : asMap(_r['target_harian']),
             onEdit: me.isPc || !me.bolehUbah ? null : _aturTargetHarian,
+          ),
+          TargetWeeklyCard(
+            mingguan: asList(_r['mingguan']),
+            tier: asList(_r['tier_mingguan']),
+            tanggal: t.tanggal,
           ),
           KalenderPenjualan(
             key: ValueKey('kal-${t.pcId}'),
