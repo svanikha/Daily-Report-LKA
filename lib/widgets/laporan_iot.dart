@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../bahasa.dart';
 import '../data/lka.dart';
 import '../utils.dart';
 import 'laporan_gambar.dart';
@@ -32,13 +33,14 @@ class LaporanIotCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => KartuLaporanGambar(
-        judul: 'Laporan PIC IoT (semua area)',
-        sub: 'Gambar: pencapaian & estimasi IoT per Trainer dan area Sales, IoT hari ini, top PC, PC 0 IoT',
+        judul: bi('Laporan PIC IoT (semua area)', 'IoT 报告（全部区域）'),
+        sub: bi('Gambar: pencapaian & estimasi IoT per Trainer dan area Sales, IoT hari ini, top PC, PC 0 IoT',
+            '图片（印尼语，供团队分享）：各培训师及销售区域 IoT 业绩与预估、今日 IoT、PC 排行、IoT 为 0 的 PC'),
         icon: Icons.watch,
         halaman: (_) => LaporanGambarScreen(
-          judul: 'Laporan PIC IoT',
+          judul: bi('Laporan PIC IoT', 'IoT 报告'),
           namaFile: 'LaporanIoT_${ymd(data.tanggal)}.png',
-          teksBagikan: 'Laporan IoT semua area · ${hariTgl(data.tanggal)}',
+          teksBagikan: 'Laporan IoT semua area · ${hariTglId(data.tanggal)}',
           gambar: _GambarIot(d: data),
         ),
       );
@@ -87,7 +89,7 @@ class _GambarIot extends StatelessWidget {
     return bingkaiLaporan(
       label: 'LAPORAN PIC IOT · SEMUA AREA',
       nama: d.nama.toUpperCase(),
-      sub: '${hariTgl(d.tanggal)} · Timegone ${d.hk.timegoneText}',
+      sub: '${hariTglId(d.tanggal)} · Timegone ${d.hk.timegoneText}',
       isi: [
         judulLaporan('1', 'PENCAPAIAN & ESTIMASI IOT PER TRAINER'),
         tabelLaporan([

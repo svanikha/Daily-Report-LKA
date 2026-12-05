@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../bahasa.dart';
 import '../../services/cache_data.dart';
 import '../../data/lka.dart';
 import '../../services/akun.dart';
@@ -79,15 +80,21 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    bahasaApp.addListener(_ubahBahasa);
     _load();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) UpdateService.check(context);
     });
   }
 
+  void _ubahBahasa() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    bahasaApp.removeListener(_ubahBahasa);
     super.dispose();
   }
 
@@ -188,7 +195,7 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    const judulTab = ['Beranda', 'Laporan', 'Kelola'];
+    final judulTab = [bi('Beranda', '首页'), bi('Laporan', '报告'), bi('Kelola', '管理')];
     return PopScope(
       canPop: !_bisaKembali || _tab == 2,
       onPopInvokedWithResult: (didPop, _) {
@@ -199,15 +206,15 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
           leading: _bisaKembali && _tab < 2 ? IconButton(icon: const Icon(Icons.arrow_back), onPressed: _kembali) : null,
           title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(_tab == 2
-                ? 'Kelola'
+                ? bi('Kelola', '管理')
                 : '${judulTab[_tab]}${_sales != null ? ' · Sales ${_sales!['sales']}' : (_trainer != null ? ' · Trainer ${_trainer!['trainer']}' : '')}'),
             Text('${me.nama} · ${me.roleLabel} · ${me.cakupan}',
                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.normal)),
           ]),
           actions: [
             if (_tab < 2) ...[
-              IconButton(onPressed: _pickDate, icon: const Icon(Icons.calendar_month), tooltip: 'Pilih tanggal'),
-              IconButton(onPressed: _segarkan, icon: const Icon(Icons.refresh), tooltip: 'Muat ulang'),
+              IconButton(onPressed: _pickDate, icon: const Icon(Icons.calendar_month), tooltip: bi('Pilih tanggal', '选择日期')),
+              IconButton(onPressed: _segarkan, icon: const Icon(Icons.refresh), tooltip: bi('Muat ulang', '刷新')),
             ],
             const AkunMenuButton(),
           ],
@@ -215,10 +222,10 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
         bottomNavigationBar: NavigationBar(
           selectedIndex: _tab,
           onDestinationSelected: (i) => setState(() => _tab = i),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.dashboard), label: 'Beranda'),
-            NavigationDestination(icon: Icon(Icons.assignment), label: 'Laporan'),
-            NavigationDestination(icon: Icon(Icons.settings), label: 'Kelola'),
+          destinations: [
+            NavigationDestination(icon: const Icon(Icons.dashboard), label: bi('Beranda', '首页')),
+            NavigationDestination(icon: const Icon(Icons.assignment), label: bi('Laporan', '报告')),
+            NavigationDestination(icon: const Icon(Icons.settings), label: bi('Kelola', '管理')),
           ],
         ),
         body: _tab == 2 ? _kelola() : _isi(laporan: _tab == 1),
@@ -275,7 +282,7 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
     if (!laporan) {
       // ---------------- BERANDA: ringkasan pencapaian ----------------
       out.addAll([
-        const PengumumanCard(),
+        PengumumanCard(key: ValueKey('peng-${bahasaApp.value}')),
         ProdukFokusCard(
           fokus: asList(_b['fokus_list']),
           reno17: asMap(_b['reno17']),
@@ -303,7 +310,7 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
           child: OutlinedButton.icon(
             onPressed: pcs.isEmpty ? null : _tambahPenjualan,
             icon: const Icon(Icons.add_shopping_cart),
-            label: const Text('Tambah / koreksi penjualan PC'),
+            label: Text(bi('Tambah / koreksi penjualan PC', '添加 / 修改 PC 销售')),
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
           ),
         ),
@@ -319,44 +326,44 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
         ),
         MuatSaatDiketuk(
             id: 'atasan-kt',
-            judul: 'Kontribusi tipe',
+            judul: bi('Kontribusi tipe', '机型贡献'),
             icon: Icons.donut_large,
             builder: (_) => KontribusiTipe(key: ValueKey('kt-$key'), filter: _filter, tanggal: _tanggal)),
         MuatSaatDiketuk(
             id: 'atasan-hpiot',
-            judul: 'Kontribusi HP & IoT',
+            judul: bi('Kontribusi HP & IoT', '手机与 IoT 贡献'),
             icon: Icons.pie_chart_outline,
             builder: (_) => KontribusiHpIot(key: ValueKey('hpiot-$key'), bulan: asMap(_b['bulan']))),
         MuatSaatDiketuk(
             id: 'atasan-kb',
-            judul: 'Kontribusi cara bayar',
+            judul: bi('Kontribusi cara bayar', '付款方式贡献'),
             icon: Icons.payments,
             builder: (_) => KontribusiBayar(key: ValueKey('kb-$key'), filter: _filter, tanggal: _tanggal)),
         MuatSaatDiketuk(
             id: 'atasan-kk',
-            judul: 'Kontribusi kategori user',
+            judul: bi('Kontribusi kategori user', '用户类别贡献'),
             icon: Icons.groups,
             builder: (_) => KontribusiKategori(key: ValueKey('kk-$key'), filter: _filter, tanggal: _tanggal)),
       ]);
     } else {
       // ---------------- LAPORAN: pencapaian per Trainer / Sales / PC & status hari itu ----------------
       final peringkatSales = PeringkatCard(
-        judul: 'Peringkat Sales',
+        judul: bi('Peringkat Sales', '销售排名'),
         rows: perSales,
         hk: hk,
         namaKey: 'sales',
         idKey: 'sales_id',
-        keterangan: (r) => '${r['area'] ?? ''} · ${r['toko']} toko · ${r['pc']} PC'
-            '${r['trainer'] != null && _level == 'mt' ? ' · Trainer ${r['trainer']}' : ''} · NOSELL ${r['nosell'] ?? 0} hari',
+        keterangan: (r) => '${r['area'] ?? ''} · ${r['toko']} ${bi('toko', '门店')} · ${r['pc']} PC'
+            '${r['trainer'] != null && _level == 'mt' ? ' · Trainer ${r['trainer']}' : ''} · NOSELL ${r['nosell'] ?? 0} ${bi('hari', '天')}',
         onTap: _bukaSales,
       );
       final peringkatTrainer = PeringkatCard(
-        judul: 'Peringkat Trainer',
+        judul: bi('Peringkat Trainer', '培训师排名'),
         rows: asList(_b['per_trainer']),
         hk: hk,
         namaKey: 'trainer',
         idKey: 'trainer_id',
-        keterangan: (r) => 'Sales: ${r['sales'] ?? '-'} · ${r['toko']} toko · ${r['pc']} PC · NOSELL ${r['nosell'] ?? 0} hari',
+        keterangan: (r) => 'Sales: ${r['sales'] ?? '-'} · ${r['toko']} ${bi('toko', '门店')} · ${r['pc']} PC · NOSELL ${r['nosell'] ?? 0} ${bi('hari', '天')}',
         onTap: _bukaTrainer,
       );
       out.addAll([
@@ -405,8 +412,8 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
         Card(
           child: ListTile(
             leading: const Icon(Icons.pie_chart),
-            title: const Text('MS Allbrand area', style: TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: const Text('Satu tabel: OPPO vs semua brand per toko · hari ini & todate'),
+            title: Text(bi('MS Allbrand area', '区域全品牌市场份额 (MS)'), style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text(bi('Satu tabel: OPPO vs semua brand per toko · hari ini & todate', '一张表：各门店 OPPO 对比所有品牌 · 今日及累计')),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(MaterialPageRoute(
               builder: (_) => MsAreaScreen(filter: _filter, tanggal: _tanggal, judul: judul),
@@ -440,8 +447,8 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
   Widget _kartuRekapStok() => Card(
         child: ListTile(
           leading: const Icon(Icons.inventory),
-          title: const Text('Rekap stok & DOS', style: TextStyle(fontWeight: FontWeight.bold)),
-          subtitle: const Text('Stok semua area & per area Sales, berapa hari stok bertahan'),
+          title: Text(bi('Rekap stok & DOS', '库存与可售天数 (DOS)'), style: const TextStyle(fontWeight: FontWeight.bold)),
+          subtitle: Text(bi('Stok semua area & per area Sales, berapa hari stok bertahan', '全部区域及各销售区域库存，可维持天数')),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => RekapStokScreen(tanggal: _tanggal))),
         ),
@@ -454,21 +461,35 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
           child: ListTile(leading: Icon(icon), title: Text(title), subtitle: Text(sub), trailing: const Icon(Icons.chevron_right), onTap: () => go(page)),
         );
     return ListView(padding: const EdgeInsets.all(12), children: [
-      const InfoBanner('Akun Manajer LKA hanya untuk memantau. Semua data bisa dilihat; yang bisa diatur hanya Trainer, Sales & area.',
+      InfoBanner(
+          me.isPicIot
+              ? bi('Akun PIC IoT untuk memantau semua area (tanpa mengubah data).', 'IoT 负责人账户可查看全部区域（不能修改数据）。')
+              : bi('Akun Manajer LKA hanya untuk memantau. Semua data bisa dilihat; yang bisa diatur hanya Trainer, Sales & area.',
+                  'LKA 经理账户仅用于监控。可查看全部数据；只能管理培训师、销售和区域。'),
           icon: Icons.visibility),
-      const SectionHeader('Data'),
-      item(Icons.inventory, 'Rekap stok & DOS', 'Stok semua area & per area Sales', RekapStokScreen(tanggal: _tanggal)),
-      item(Icons.account_tree, 'Sales, Trainer & area', 'Tambah/ubah Trainer & Sales, area Sales, penugasan Trainer → Sales',
+      SectionHeader(bi('Data', '数据')),
+      item(Icons.inventory, bi('Rekap stok & DOS', '库存与可售天数 (DOS)'), bi('Stok semua area & per area Sales', '全部区域及各销售区域库存'),
+          RekapStokScreen(tanggal: _tanggal)),
+      item(Icons.account_tree, bi('Sales, Trainer & area', '销售、培训师与区域'),
+          bi('Tambah/ubah Trainer & Sales, area Sales, penugasan Trainer → Sales', '添加/修改培训师与销售、销售区域、培训师 → 销售分配'),
           const OrganisasiScreen()),
-      item(Icons.table_chart, 'Export data Excel', 'Ringkasan harian, penjualan, stok, MS, cek limit (semua area)', const ExportScreen()),
-      item(Icons.manage_history, 'Riwayat login Sales & Trainer', 'Status online, login terakhir, riwayat buka aplikasi',
-          const RiwayatLoginScreen()),
-      item(Icons.history, 'Riwayat perubahan', 'Produk, harga, KPI, dan target', const AuditScreen()),
-      const SectionHeader('Akun'),
-      Card(child: ListTile(leading: const Icon(Icons.key), title: const Text('Ganti password'), onTap: () => changePasswordDialog(context))),
-      Card(child: ListTile(leading: const Icon(Icons.logout), title: const Text('Keluar'), onTap: () => logout(context))),
+      item(Icons.table_chart, bi('Export data Excel', '导出 Excel 数据'),
+          bi('Ringkasan harian, penjualan, stok, MS, cek limit (semua area)', '每日汇总、销售、库存、MS、额度查询（全部区域）'), const ExportScreen()),
+      item(Icons.manage_history, bi('Riwayat login Sales & Trainer', '销售与培训师登录记录'),
+          bi('Status online, login terakhir, riwayat buka aplikasi', '在线状态、最近登录、打开应用记录'), const RiwayatLoginScreen()),
+      item(Icons.history, bi('Riwayat perubahan', '修改记录'), bi('Produk, harga, KPI, dan target', '产品、价格、KPI 和目标'), const AuditScreen()),
+      SectionHeader(bi('Akun', '账户')),
+      if (me.lihatSemua)
+        Card(
+            child: ListTile(
+                leading: const Icon(Icons.translate),
+                title: Text(bi('Bahasa · 中文', '语言 · Bahasa')),
+                subtitle: Text(bi('Bahasa Indonesia', '中文 (Mandarin)')),
+                onTap: () => pilihBahasaDialog(context))),
+      Card(child: ListTile(leading: const Icon(Icons.key), title: Text(bi('Ganti password', '修改密码')), onTap: () => changePasswordDialog(context))),
+      Card(child: ListTile(leading: const Icon(Icons.logout), title: Text(bi('Keluar', '退出登录')), onTap: () => logout(context))),
       const SizedBox(height: 12),
-      Center(child: Text('Daily Report LKA · versi ${UpdateService.versionName}', style: Theme.of(context).textTheme.bodySmall)),
+      Center(child: Text('Daily Report LKA · ${bi('versi', '版本')} ${UpdateService.versionName}', style: Theme.of(context).textTheme.bodySmall)),
     ]);
   }
 
@@ -484,41 +505,54 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
             onTap: () => go(page),
           ),
         );
-    final cak = me.isMt ? 'semua area' : (me.isTrainer ? 'area Sales yang kamu pegang' : 'area kamu');
+    final cak = me.isMt ? bi('semua area', '全部区域') : (me.isTrainer ? 'area Sales yang kamu pegang' : 'area kamu');
     return ListView(padding: const EdgeInsets.all(12), children: [
-      const SectionHeader('Data PC'),
-      item(Icons.table_chart, 'Export data Excel', 'Ringkasan harian per toko & per PC, penjualan, stok, MS, cek limit ($cak)',
+      SectionHeader(bi('Data PC', 'PC 数据')),
+      item(Icons.table_chart, bi('Export data Excel', '导出 Excel 数据'),
+          bi('Ringkasan harian per toko & per PC, penjualan, stok, MS, cek limit ($cak)', '各门店及各 PC 每日汇总、销售、库存、MS、额度查询（$cak）'),
           const ExportScreen()),
       if (me.isMt)
-        item(Icons.manage_history, 'Riwayat login Sales & Trainer', 'Status online, login terakhir, riwayat buka aplikasi',
-            const RiwayatLoginScreen()),
-      item(Icons.inventory, 'Rekap stok & DOS', me.isMt ? 'Stok semua area & per area Sales' : 'Stok & DOS $cak', RekapStokScreen(tanggal: _tanggal)),
-      const SectionHeader('Pengaturan'),
-      item(Icons.sell, 'Produk HP & IoT', me.isMt ? 'List produk per area, tambah ke semua area' : 'List produk $cak',
-          const ProdukScreen()),
-      item(Icons.payments, 'KPI & insentif',
-          me.isMt ? 'Atur KPI & insentif semua wilayah Trainer' : (me.isTrainer ? 'Atur UMR, tier, potongan, bonus/denda, insentif wilayahmu' : 'Lihat aturan KPI per Trainer'),
+        item(Icons.manage_history, bi('Riwayat login Sales & Trainer', '销售与培训师登录记录'),
+            bi('Status online, login terakhir, riwayat buka aplikasi', '在线状态、最近登录、打开应用记录'), const RiwayatLoginScreen()),
+      item(Icons.inventory, bi('Rekap stok & DOS', '库存与可售天数 (DOS)'),
+          me.isMt ? bi('Stok semua area & per area Sales', '全部区域及各销售区域库存') : 'Stok & DOS $cak', RekapStokScreen(tanggal: _tanggal)),
+      SectionHeader(bi('Pengaturan', '设置')),
+      item(Icons.sell, bi('Produk HP & IoT', '手机与 IoT 产品'),
+          me.isMt ? bi('List produk per area, tambah ke semua area', '各区域产品列表，可添加到全部区域') : 'List produk $cak', const ProdukScreen()),
+      item(Icons.payments, bi('KPI & insentif', 'KPI 与奖金'),
+          me.isMt
+              ? bi('Atur KPI & insentif semua wilayah Trainer', '设置所有培训师区域的 KPI 与奖金')
+              : (me.isTrainer ? 'Atur UMR, tier, potongan, bonus/denda, insentif wilayahmu' : 'Lihat aturan KPI per Trainer'),
           const KpiScreen()),
-      item(Icons.flag, 'Target bulanan', 'Target per toko dan per PC ($cak)', const TargetScreen()),
+      item(Icons.flag, bi('Target bulanan', '月度目标'), bi('Target per toko dan per PC ($cak)', '各门店及各 PC 目标（$cak）'), const TargetScreen()),
       if (me.isMt || me.isTrainer)
-        item(Icons.leaderboard, 'Target Sales & Trainer', 'Target per Sales; target Trainer = gabungan Sales', const TargetSalesScreen()),
-      item(Icons.event_busy, 'Kehadiran PC', 'Offday, izin, sakit PC ($cak)', const OffdayScreen()),
-      item(Icons.store, 'Toko', 'Tambah, ubah, nonaktifkan toko ($cak)', const TokoScreen()),
-      item(Icons.manage_accounts, 'PC', 'Tambah PC, tempatkan di toko, pindah, nonaktifkan, reset password',
+        item(Icons.leaderboard, bi('Target Sales & Trainer', '销售与培训师目标'),
+            bi('Target per Sales; target Trainer = gabungan Sales', '各销售目标；培训师目标 = 所辖销售合计'), const TargetSalesScreen()),
+      item(Icons.event_busy, bi('Kehadiran PC', 'PC 出勤'), bi('Offday, izin, sakit PC ($cak)', 'PC 休息、请假、病假（$cak）'), const OffdayScreen()),
+      item(Icons.store, bi('Toko', '门店'), bi('Tambah, ubah, nonaktifkan toko ($cak)', '添加、修改、停用门店（$cak）'), const TokoScreen()),
+      item(Icons.manage_accounts, 'PC', bi('Tambah PC, tempatkan di toko, pindah, nonaktifkan, reset password', '添加 PC、分配门店、调动、停用、重置密码'),
           const AkunPcScreen()),
       if (me.isMt) ...[
-        item(Icons.account_tree, 'Sales, Trainer & area', 'Akun Sales & Trainer, area Sales, penugasan Trainer → Sales',
-            const OrganisasiScreen()),
-        item(Icons.pie_chart, 'Brand MS Allbrand', 'Daftar & urutan brand', const BrandScreen()),
-        item(Icons.storage, 'Penyimpanan server', 'Pemakaian storage & APK', const StorageScreen()),
+        item(Icons.account_tree, bi('Sales, Trainer & area', '销售、培训师与区域'),
+            bi('Akun Sales & Trainer, area Sales, penugasan Trainer → Sales', '销售与培训师账户、销售区域、培训师 → 销售分配'), const OrganisasiScreen()),
+        item(Icons.pie_chart, bi('Brand MS Allbrand', '全品牌 MS 品牌'), bi('Daftar & urutan brand', '品牌列表与排序'), const BrandScreen()),
+        item(Icons.storage, bi('Penyimpanan server', '服务器存储'), bi('Pemakaian storage & APK', '存储与 APK 使用情况'), const StorageScreen()),
       ],
-      item(Icons.history, 'Riwayat perubahan', 'Produk, harga, KPI, dan target: siapa, kapan, dari berapa ke berapa',
+      item(Icons.history, bi('Riwayat perubahan', '修改记录'),
+          bi('Produk, harga, KPI, dan target: siapa, kapan, dari berapa ke berapa', '产品、价格、KPI 和目标：谁、何时、从多少改为多少'),
           const AuditScreen()),
-      const SectionHeader('Akun'),
-      Card(child: ListTile(leading: const Icon(Icons.key), title: const Text('Ganti password'), onTap: () => changePasswordDialog(context))),
-      Card(child: ListTile(leading: const Icon(Icons.logout), title: const Text('Keluar'), onTap: () => logout(context))),
+      SectionHeader(bi('Akun', '账户')),
+      if (me.lihatSemua)
+        Card(
+            child: ListTile(
+                leading: const Icon(Icons.translate),
+                title: Text(bi('Bahasa · 中文', '语言 · Bahasa')),
+                subtitle: Text(bi('Bahasa Indonesia', '中文 (Mandarin)')),
+                onTap: () => pilihBahasaDialog(context))),
+      Card(child: ListTile(leading: const Icon(Icons.key), title: Text(bi('Ganti password', '修改密码')), onTap: () => changePasswordDialog(context))),
+      Card(child: ListTile(leading: const Icon(Icons.logout), title: Text(bi('Keluar', '退出登录')), onTap: () => logout(context))),
       const SizedBox(height: 12),
-      Center(child: Text('Daily Report LKA · versi ${UpdateService.versionName}', style: Theme.of(context).textTheme.bodySmall)),
+      Center(child: Text('Daily Report LKA · ${bi('versi', '版本')} ${UpdateService.versionName}', style: Theme.of(context).textTheme.bodySmall)),
     ]);
   }
 }

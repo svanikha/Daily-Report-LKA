@@ -56,10 +56,13 @@ class UpdateService {
       // Trainer & Sales membaca latest_sm.json. PC membaca latest.json ([pc] di pesan commit).
       // MT membaca latest_sm.json DAN latest_mt.json (versi uji khusus MT, [tes] di pesan commit),
       // lalu memakai yang paling baru.
+      // Atasan (RGM, Asisten RGM, MT, Manajer LKA, PIC IoT) juga membaca latest_atasan.json ([atasan]).
       final me = Session.current;
       final files = (me?.role == 'mt')
-          ? ['latest_mt.json', 'latest_sm.json']
-          : [(me?.usesAdminHome ?? false) ? 'latest_sm.json' : 'latest.json'];
+          ? ['latest_mt.json', 'latest_atasan.json', 'latest_sm.json']
+          : (me?.lihatSemua ?? false)
+              ? ['latest_atasan.json', 'latest_sm.json']
+              : [(me?.usesAdminHome ?? false) ? 'latest_sm.json' : 'latest.json'];
       Map<String, dynamic>? terbaru;
       var code = 0;
       for (final file in files) {

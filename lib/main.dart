@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'bahasa.dart';
 import 'config.dart';
 import 'screens/session_gate.dart';
 import 'services/notif_service.dart';
@@ -14,9 +15,11 @@ import 'theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('id_ID');
+  await initializeDateFormatting('zh_CN');
   await Supabase.initialize(url: AppConfig.supabaseUrl, anonKey: AppConfig.supabaseAnonKey);
   if (!kIsWeb) await NotifService.init();
   await muatTema();
+  await muatBahasa();
   runApp(const DailyReportApp());
   // Cek update saat aplikasi dibuka, setiap kembali dari latar belakang (tanpa pengecekan berkala).
   UpdateService.start();
@@ -31,13 +34,15 @@ class DailyReportApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<String>(
       valueListenable: temaApp,
-      builder: (context, tema, _) => MaterialApp(
+      builder: (context, tema, _) => ListenableBuilder(
+      listenable: Listenable.merge([bahasaApp, bahasaRev]),
+      builder: (context, _) => MaterialApp(
       title: 'Daily Report LKA',
       navigatorKey: UpdateService.navigatorKey,
       debugShowCheckedModeBanner: false,
       theme: buildTheme(tema),
-      locale: const Locale('id', 'ID'),
-      supportedLocales: const [Locale('id', 'ID'), Locale('en', 'US')],
+      locale: localeApp,
+      supportedLocales: const [Locale('id', 'ID'), Locale('en', 'US'), Locale('zh', 'CN')],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
@@ -48,6 +53,7 @@ class DailyReportApp extends StatelessWidget {
         return child ?? const SizedBox.shrink();
       },
       home: const SessionGate(),
+      ),
       ),
     );
   }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../bahasa.dart';
 import '../services/cache_data.dart';
 import '../data/lka.dart';
 import '../utils.dart';
@@ -113,7 +114,7 @@ class _KalenderPenjualanState extends State<KalenderPenjualan> {
           Row(children: [
             IconButton(onPressed: () => _ganti(-1), icon: const Icon(Icons.chevron_left)),
             Expanded(
-              child: Text('Kalender penjualan · ${namaBulan(_bulan)}',
+              child: Text('${bi('Kalender penjualan', '销售日历')} · ${namaBulan(_bulan)}',
                   textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold)),
             ),
             IconButton(
@@ -131,7 +132,7 @@ class _KalenderPenjualanState extends State<KalenderPenjualan> {
               ]),
             ),
           Row(children: [
-            for (final h in const ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'])
+            for (final h in pakaiZh ? const ['一', '二', '三', '四', '五', '六', '日'] : const ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'])
               Expanded(child: Text(h, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600))),
           ]),
           const SizedBox(height: 4),
@@ -154,7 +155,7 @@ class _KalenderPenjualanState extends State<KalenderPenjualan> {
             ),
           const SizedBox(height: 8),
           Text(
-            'Total ${namaBulan(_bulan)}: HP ${angka(totUnit)} unit · ${rupiah(totValue)} · IoT ${angka(totIot)} unit',
+            '${bi('Total', '合计')} ${namaBulan(_bulan)}: ${bi('HP', '手机')} ${angka(totUnit)} ${bi('unit', '台')} · ${rupiah(totValue)} · IoT ${angka(totIot)} ${bi('unit', '台')}',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
           ),

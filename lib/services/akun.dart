@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide Session;
 
+import '../bahasa.dart';
 import '../screens/login_screen.dart';
 import '../theme.dart';
 import '../widgets/widgets.dart';
@@ -98,6 +99,7 @@ Future<void> logout(BuildContext context) async {
   await PresenceService.logout();
   await Session.db.auth.signOut();
   Session.current = null;
+  segarkanBahasa();
   if (!context.mounted) return;
   Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
 }
@@ -111,10 +113,11 @@ class AkunMenuButton extends StatelessWidget {
     final p = Session.current;
     return PopupMenuButton<String>(
       icon: const Icon(Icons.account_circle),
-      tooltip: 'Akun',
+      tooltip: bi('Akun', '账户'),
       onSelected: (v) {
         if (v == 'pw') changePasswordDialog(context);
         if (v == 'tema') pilihTemaDialog(context);
+        if (v == 'bahasa') pilihBahasaDialog(context);
         if (v == 'out') logout(context);
       },
       itemBuilder: (_) => [
@@ -123,9 +126,11 @@ class AkunMenuButton extends StatelessWidget {
             enabled: false,
             child: Text('${p.nama}\n${p.roleLabel} · ${p.cakupan}', style: const TextStyle(fontWeight: FontWeight.w600)),
           ),
-        const PopupMenuItem(value: 'tema', child: ListTile(leading: Icon(Icons.palette), title: Text('Tema tampilan'))),
-        const PopupMenuItem(value: 'pw', child: ListTile(leading: Icon(Icons.key), title: Text('Ganti password'))),
-        const PopupMenuItem(value: 'out', child: ListTile(leading: Icon(Icons.logout), title: Text('Keluar'))),
+        PopupMenuItem(value: 'tema', child: ListTile(leading: const Icon(Icons.palette), title: Text(bi('Tema tampilan', '显示主题')))),
+        if (p != null && p.lihatSemua)
+          PopupMenuItem(value: 'bahasa', child: ListTile(leading: const Icon(Icons.translate), title: Text(bi('Bahasa · 中文', '语言 · Bahasa')))),
+        PopupMenuItem(value: 'pw', child: ListTile(leading: const Icon(Icons.key), title: Text(bi('Ganti password', '修改密码')))),
+        PopupMenuItem(value: 'out', child: ListTile(leading: const Icon(Icons.logout), title: Text(bi('Keluar', '退出登录')))),
       ],
     );
   }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../bahasa.dart';
+
 String errMsg(Object e) {
   if (e is PostgrestException) {
     if (e.message.contains('row-level security')) {
@@ -236,7 +238,7 @@ class ErrorRetry extends StatelessWidget {
           const SizedBox(height: 12),
           Text(error, textAlign: TextAlign.center),
           const SizedBox(height: 12),
-          FilledButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: const Text('Coba lagi')),
+          FilledButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: Text(bi('Coba lagi', '重试'))),
         ]),
       ),
     );

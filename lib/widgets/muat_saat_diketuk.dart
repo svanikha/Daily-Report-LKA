@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../bahasa.dart';
 /// Hemat egress: kartu berat (kontribusi, estimasi gaji) baru mengambil data dari server saat diketuk.
 /// Kartu yang sudah dibuka tetap terbuka selama aplikasi berjalan ([id] diingat).
 class MuatSaatDiketuk extends StatefulWidget {
@@ -25,7 +26,7 @@ class _MuatSaatDiketukState extends State<MuatSaatDiketuk> {
       child: ListTile(
         leading: Icon(widget.icon, color: Theme.of(context).colorScheme.primary),
         title: Text(widget.judul, style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: const Text('Ketuk untuk menampilkan'),
+        subtitle: Text(bi('Ketuk untuk menampilkan', '点击显示')),
         trailing: const Icon(Icons.expand_more),
         onTap: () => setState(() => MuatSaatDiketuk._terbuka.add(widget.id)),
       ),

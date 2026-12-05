@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../bahasa.dart';
 import '../services/cache_data.dart';
 import '../services/session.dart';
 import '../utils.dart';
@@ -69,15 +70,16 @@ class _Reno17HeroesCardState extends State<Reno17HeroesCard> {
 
     String ringkas;
     if (belum) {
-      ringkas = 'Periode 23 Des – 23 Jan · minimal $minUnit unit · ketuk untuk detail';
+      ringkas = bi('Periode 23 Des – 23 Jan · minimal $minUnit unit · ketuk untuk detail', '活动期 12月23日 – 1月23日 · 最少 $minUnit 台 · 点击查看详情');
     } else if (myId != null && Session.current?.role == 'pc') {
       ringkas = rankU >= 0
           ? 'Kamu #${rankU + 1} by unit${rankP >= 0 ? ' · #${rankP + 1} by %' : ''} · ketuk untuk Top'
           : 'Jual minimal $minUnit unit Reno 17 untuk masuk ranking · ketuk untuk Top';
     } else {
       ringkas = byUnit.isEmpty
-          ? 'Belum ada PC dengan minimal $minUnit unit · ketuk untuk detail'
-          : 'Top: ${byUnit.first['pc']} (${angka(toNum(byUnit.first['unit']))} unit) · ketuk untuk Top';
+          ? bi('Belum ada PC dengan minimal $minUnit unit · ketuk untuk detail', '尚无 PC 达到 $minUnit 台 · 点击查看详情')
+          : bi('Top: ${byUnit.first['pc']} (${angka(toNum(byUnit.first['unit']))} unit) · ketuk untuk Top',
+              '第一名：${byUnit.first['pc']}（${angka(toNum(byUnit.first['unit']))} 台）· 点击查看排行');
     }
 
     final list = _by == 'unit' ? byUnit : byPersen;
@@ -103,17 +105,19 @@ class _Reno17HeroesCardState extends State<Reno17HeroesCard> {
             if (_buka) ...[
               const SizedBox(height: 8),
               Text(
-                'Periode 23 Des 2026 – 23 Jan 2027, minimal $minUnit unit. '
-                'Hadiah by unit: Top 3 800K, Top 6 500K, Top 8 300K. By % target: Top 2 800K, Top 4 500K, Top 7 300K.',
+                bi('Periode 23 Des 2026 – 23 Jan 2027, minimal $minUnit unit. '
+                    'Hadiah by unit: Top 3 800K, Top 6 500K, Top 8 300K. By % target: Top 2 800K, Top 4 500K, Top 7 300K.',
+                    '活动期 2026年12月23日 – 2027年1月23日，最少 $minUnit 台。'
+                    '按台数奖励：前3名 800K，前6名 500K，前8名 300K。按目标完成率：前2名 800K，前4名 500K，前7名 300K。'),
                 style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
               ),
               const SizedBox(height: 8),
               SegmentedButton<String>(
                 showSelectedIcon: false,
                 style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                segments: const [
-                  ButtonSegment(value: 'unit', label: Text('Top unit')),
-                  ButtonSegment(value: 'persen', label: Text('Top % target')),
+                segments: [
+                  ButtonSegment(value: 'unit', label: Text(bi('Top unit', '台数排行'))),
+                  ButtonSegment(value: 'persen', label: Text(bi('Top % target', '完成率排行'))),
                 ],
                 selected: {_by},
                 onSelectionChanged: (v) => setState(() => _by = v.first),
@@ -124,8 +128,10 @@ class _Reno17HeroesCardState extends State<Reno17HeroesCard> {
                   padding: const EdgeInsets.all(8),
                   child: Text(
                       belum
-                          ? 'Ranking mulai 23 Des.'
-                          : (_by == 'persen' ? 'Belum ada PC dengan target Reno 17 dan minimal $minUnit unit.' : 'Belum ada PC dengan minimal $minUnit unit.'),
+                          ? bi('Ranking mulai 23 Des.', '排名从 12月23日 开始。')
+                          : (_by == 'persen'
+                              ? bi('Belum ada PC dengan target Reno 17 dan minimal $minUnit unit.', '尚无有 Reno 17 目标且达到 $minUnit 台的 PC。')
+                              : bi('Belum ada PC dengan minimal $minUnit unit.', '尚无 PC 达到 $minUnit 台。')),
                       textAlign: TextAlign.center),
                 ),
               for (var i = 0; i < list.length && i < 15; i++)
@@ -150,7 +156,7 @@ class _Reno17HeroesCardState extends State<Reno17HeroesCard> {
                     Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                       Text(
                         _by == 'unit'
-                            ? '${angka(toNum(list[i]['unit']))} unit'
+                            ? '${angka(toNum(list[i]['unit']))} ${bi('unit', '台')}'
                             : '${pct(list[i]).toStringAsFixed(0)}%',
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),

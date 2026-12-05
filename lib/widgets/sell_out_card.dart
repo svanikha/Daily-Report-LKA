@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../bahasa.dart';
 import '../data/lka.dart';
 import '../utils.dart';
 
@@ -21,7 +22,7 @@ class TimegoneBar extends StatelessWidget {
           Row(children: [
             Icon(Icons.hourglass_bottom, color: c),
             const SizedBox(width: 8),
-            const Expanded(child: Text('Timegone', style: TextStyle(fontWeight: FontWeight.bold))),
+            Expanded(child: Text(bi('Timegone', '时间进度 (Timegone)'), style: const TextStyle(fontWeight: FontWeight.bold))),
             Text(hk.timegoneText, style: TextStyle(fontWeight: FontWeight.bold, color: c)),
           ]),
           const SizedBox(height: 6),
@@ -32,8 +33,10 @@ class TimegoneBar extends StatelessWidget {
           if (tampilSisa) ...[
             const SizedBox(height: 6),
             Text(
-              'Sisa hari kerja: ${hk.sisaHariKerja} hari'
-              '${hk.offdaySisa > 0 ? ' (sisa ${hk.totalHari - hk.hariKe + 1} hari dikurangi ${hk.offdaySisa} offday)' : ' (termasuk hari ini)'}',
+              pakaiZh
+                  ? '剩余工作日：${hk.sisaHariKerja} 天${hk.offdaySisa > 0 ? '（剩 ${hk.totalHari - hk.hariKe + 1} 天，扣除 ${hk.offdaySisa} 天休息）' : '（含今天）'}'
+                  : 'Sisa hari kerja: ${hk.sisaHariKerja} hari'
+                      '${hk.offdaySisa > 0 ? ' (sisa ${hk.totalHari - hk.hariKe + 1} hari dikurangi ${hk.offdaySisa} offday)' : ' (termasuk hari ini)'}',
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
@@ -86,20 +89,20 @@ class SellOutCard extends StatelessWidget {
         context,
         'SELL OUT HP',
         Icons.smartphone,
-        'Hari ini ${angka(toNum(hari['unit']))} unit · ${rupiahSingkat(toNum(hari['value']))}',
+        '${bi('Hari ini', '今日')} ${angka(toNum(hari['unit']))} ${bi('unit', '台')} · ${rupiahSingkat(toNum(hari['value']))}',
         [
-          _Metrik('Unit HP', toNum(bulan['unit']), toNum(target['unit']), toNum(hari['unit']), unit, hk, onTap: onTapHp),
-          _Metrik('Value HP', toNum(bulan['value']), toNum(target['value']), toNum(hari['value']), rupiahSingkat, hk, onTap: onTapHp),
-          _Metrik('Tipe fokus', toNum(bulan['fokus']), toNum(target['fokus']), toNum(hari['fokus']), unit, hk, onTap: onTapFokus),
+          _Metrik(bi('Unit HP', '手机台数'), toNum(bulan['unit']), toNum(target['unit']), toNum(hari['unit']), unit, hk, onTap: onTapHp),
+          _Metrik(bi('Value HP', '手机金额'), toNum(bulan['value']), toNum(target['value']), toNum(hari['value']), rupiahSingkat, hk, onTap: onTapHp),
+          _Metrik(bi('Tipe fokus', '重点机型'), toNum(bulan['fokus']), toNum(target['fokus']), toNum(hari['fokus']), unit, hk, onTap: onTapFokus),
         ],
       ),
       _section(
         context,
         'SELL OUT IoT',
         Icons.watch,
-        'Hari ini ${angka(toNum(hari['iot']))} unit · ${rupiahSingkat(toNum(hari['iot_value']))}',
+        '${bi('Hari ini', '今日')} ${angka(toNum(hari['iot']))} ${bi('unit', '台')} · ${rupiahSingkat(toNum(hari['iot_value']))}',
         [
-          _Metrik('Unit IoT', toNum(bulan['iot']), toNum(target['iot']), toNum(hari['iot']), unit, hk, onTap: onTapIot),
+          _Metrik(bi('Unit IoT', 'IoT 台数'), toNum(bulan['iot']), toNum(target['iot']), toNum(hari['iot']), unit, hk, onTap: onTapIot),
           _Metrik('Value IoT', toNum(bulan['iot_value']), toNum(target['iot_value']), toNum(hari['iot_value']), rupiahSingkat, hk, onTap: onTapIot),
         ],
       ),
@@ -166,17 +169,17 @@ class _Metrik extends StatelessWidget {
     String bawah;
     Color warnaBawah;
     if (!adaTarget) {
-      bawah = 'Target belum diatur';
+      bawah = bi('Target belum diatur', '尚未设置目标');
       warnaBawah = Colors.grey.shade600;
     } else if (capai >= target) {
-      bawah = 'Target tercapai ✓';
+      bawah = bi('Target tercapai ✓', '已达成目标 ✓');
       warnaBawah = Colors.green.shade700;
     } else if (hk.sisaHariKerja <= 0) {
-      bawah = 'Kurang ${fmt(target - capai)}';
+      bawah = '${bi('Kurang', '差')} ${fmt(target - capai)}';
       warnaBawah = Colors.red.shade700;
     } else {
       final ph = hk.perHari(target, capai);
-      bawah = 'Perlu ${fmt(ph.ceil())}/hari';
+      bawah = '${bi('Perlu', '每天需')} ${fmt(ph.ceil())}${bi('/hari', '')}';
       warnaBawah = aman ? Colors.green.shade700 : Colors.red.shade700;
     }
 
@@ -215,7 +218,7 @@ class _Metrik extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: Text(fmt(capai), style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: c)),
         ),
-        Text(adaTarget ? 'dari ${fmt(target)}' : 'bulan ini',
+        Text(adaTarget ? '${bi('dari', '目标')} ${fmt(target)}' : bi('bulan ini', '本月'),
             style: TextStyle(fontSize: 11, color: Colors.grey.shade700)),
         const SizedBox(height: 6),
         ClipRRect(
@@ -230,13 +233,13 @@ class _Metrik extends StatelessWidget {
         const SizedBox(height: 5),
         Text(bawah, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: warnaBawah)),
         Text(
-            'Estimasi ${fmt(hk.estimasi(capai).round())}'
+            '${bi('Estimasi', '预估')} ${fmt(hk.estimasi(capai).round())}'
             '${adaTarget ? ' (${(hk.estimasi(capai) / target * 100).toStringAsFixed(0)}%)' : ''}',
             style: TextStyle(fontSize: 11, color: Colors.indigo.shade700, fontWeight: FontWeight.w600)),
         if (hariIni > 0)
-          Text('+${fmt(hariIni)} hari ini', style: TextStyle(fontSize: 11, color: Colors.grey.shade700)),
+          Text('+${fmt(hariIni)} ${bi('hari ini', '今日')}', style: TextStyle(fontSize: 11, color: Colors.grey.shade700)),
         if (onTap != null)
-          Text('Ketuk untuk riwayat ›', style: TextStyle(fontSize: 10.5, color: c, fontWeight: FontWeight.w600)),
+          Text(bi('Ketuk untuk riwayat ›', '点击查看记录 ›'), style: TextStyle(fontSize: 10.5, color: c, fontWeight: FontWeight.w600)),
       ]),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../bahasa.dart';
 import '../utils.dart';
 
 class Profile {
@@ -52,7 +53,7 @@ class Profile {
 
   /// Ringkasan cakupan untuk judul layar.
   String get cakupan => switch (role) {
-        'rgm' || 'asrgm' || 'mt' || 'manajer' || 'pic_iot' => 'Semua area',
+        'rgm' || 'asrgm' || 'mt' || 'manajer' || 'pic_iot' => bi('Semua area', '全部区域'),
         'trainer' => 'Wilayah Trainer',
         'sales' => area.isEmpty ? 'Belum punya area' : 'Area $area',
         _ => toko,
@@ -73,14 +74,14 @@ class Profile {
 }
 
 String labelRole(String role) => switch (role) {
-      'pc' => 'Product Consultant',
-      'sales' => 'Sales',
-      'trainer' => 'Trainer',
+      'pc' => bi('Product Consultant', '促销员 (PC)'),
+      'sales' => bi('Sales', '销售 (Sales)'),
+      'trainer' => bi('Trainer', '培训师 (Trainer)'),
       'rgm' => 'RGM',
-      'asrgm' => 'Asisten RGM',
-      'pic_iot' => 'PIC IoT',
-      'mt' => 'Manajer Trainer',
-      'manajer' => 'Manajer LKA',
+      'asrgm' => bi('Asisten RGM', 'RGM 助理'),
+      'pic_iot' => bi('PIC IoT', 'IoT 负责人'),
+      'mt' => bi('Manajer Trainer', '培训经理 (MT)'),
+      'manajer' => bi('Manajer LKA', 'LKA 经理'),
       _ => role,
     };
 
@@ -95,14 +96,17 @@ class Session {
   static Future<Profile?> load() async {
     if (db.auth.currentSession == null) {
       current = null;
+      segarkanBahasa();
       return null;
     }
     final res = await db.rpc('my_profile');
     if (res == null) {
       current = null;
+      segarkanBahasa();
       return null;
     }
     current = Profile.fromMap(asMap(res));
+    segarkanBahasa();
     return current;
   }
 }

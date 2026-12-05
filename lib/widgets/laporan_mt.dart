@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../bahasa.dart';
 import '../data/lka.dart';
 import '../utils.dart';
 import 'laporan_gambar.dart';
@@ -36,13 +37,14 @@ class LaporanMtCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => KartuLaporanGambar(
-        judul: 'Laporan MT (semua area)',
-        sub: 'Gambar: rekap per Trainer, izin & nosell, PC 0/<5/<10 unit, produktivitas area, Reno 17',
+        judul: bi('Laporan MT (semua area)', 'MT 报告（全部区域）'),
+        sub: bi('Gambar: rekap per Trainer, izin & nosell, PC 0/<5/<10 unit, produktivitas area, Reno 17',
+            '图片（印尼语，供团队分享）：各培训师汇总、请假与未销售、PC 0/<5/<10 台、区域生产率、Reno 17'),
         icon: Icons.summarize,
         halaman: (_) => LaporanGambarScreen(
-          judul: 'Laporan MT',
+          judul: bi('Laporan MT', 'MT 报告'),
           namaFile: 'LaporanMT_${ymd(data.tanggal)}.png',
-          teksBagikan: 'Laporan MT semua area · ${hariTgl(data.tanggal)}',
+          teksBagikan: 'Laporan MT semua area · ${hariTglId(data.tanggal)}',
           gambar: _GambarMt(d: data),
         ),
       );
@@ -97,7 +99,7 @@ class _GambarMt extends StatelessWidget {
     return bingkaiLaporan(
       label: 'LAPORAN MT · SEMUA AREA',
       nama: d.nama.toUpperCase(),
-      sub: '${hariTgl(d.tanggal)} · Timegone ${d.hk.timegoneText} · ${pcs.length} PC',
+      sub: '${hariTglId(d.tanggal)} · Timegone ${d.hk.timegoneText} · ${pcs.length} PC',
       isi: [
         judulLaporan('1', 'REKAP PC PER PIC TRAINER (HARI INI)'),
         tabelLaporan([

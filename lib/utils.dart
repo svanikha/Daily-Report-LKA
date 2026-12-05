@@ -46,14 +46,21 @@ DateTime parseDate(String s) => dateOnly(DateTime.parse(s));
 
 bool isSameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
+/// Lokal format tanggal tampilan ('id_ID' atau 'zh_CN'), diatur oleh bahasa.dart.
+String lokalTanggal = 'id_ID';
+
 final _rp = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp', decimalDigits: 0);
 String rupiah(num v) => _rp.format(v);
 String angka(num v) => NumberFormat.decimalPattern('id_ID').format(v);
-String tgl(DateTime d) => DateFormat('d MMM yyyy', 'id_ID').format(d);
-String tglPendek(DateTime d) => DateFormat('EEE, d MMM', 'id_ID').format(d);
+String tgl(DateTime d) => DateFormat(lokalTanggal == 'zh_CN' ? 'yyyy年M月d日' : 'd MMM yyyy', lokalTanggal).format(d);
+String tglPendek(DateTime d) => DateFormat(lokalTanggal == 'zh_CN' ? 'M月d日 EEE' : 'EEE, d MMM', lokalTanggal).format(d);
 String tglJam(DateTime d) => DateFormat('d MMM yyyy, HH:mm', 'id_ID').format(d);
-String hariTgl(DateTime d) => DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(d);
-String namaBulan(DateTime d) => DateFormat('MMMM yyyy', 'id_ID').format(d);
+String hariTgl(DateTime d) => DateFormat(lokalTanggal == 'zh_CN' ? 'yyyy年M月d日 EEEE' : 'EEEE, d MMMM yyyy', lokalTanggal).format(d);
+
+/// Selalu bahasa Indonesia (untuk laporan gambar yang dibagikan ke tim).
+String hariTglId(DateTime d) => DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(d);
+String tglJamId(DateTime d) => DateFormat('d MMM yyyy, HH:mm', 'id_ID').format(d);
+String namaBulan(DateTime d) => DateFormat(lokalTanggal == 'zh_CN' ? 'yyyy年M月' : 'MMMM yyyy', lokalTanggal).format(d);
 
 num toNum(dynamic v) {
   if (v == null) return 0;

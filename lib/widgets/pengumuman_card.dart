@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../bahasa.dart';
 import '../services/session.dart';
 import '../utils.dart';
 import 'widgets.dart';
@@ -48,7 +49,7 @@ class _PengumumanCardState extends State<PengumumanCard> {
     final teks = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Tambah pengumuman'),
+        title: Text(bi('Tambah pengumuman', '添加公告')),
         content: TextField(
           controller: c,
           autofocus: true,
@@ -110,20 +111,20 @@ class _PengumumanCardState extends State<PengumumanCard> {
         Row(children: [
           const Icon(Icons.campaign, color: Colors.white, size: 20),
           const SizedBox(width: 6),
-          const Expanded(
-            child: Text('PENGUMUMAN',
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 1, fontSize: 12)),
+          Expanded(
+            child: Text(bi('PENGUMUMAN', '公告'),
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 1, fontSize: 12)),
           ),
           if (_bolehAtur)
             IconButton(
-              tooltip: 'Tambah pengumuman',
+              tooltip: bi('Tambah pengumuman', '添加公告'),
               visualDensity: VisualDensity.compact,
               onPressed: _tambah,
               icon: const Icon(Icons.add_circle, color: Colors.white),
             ),
         ]),
         if (_list.isEmpty)
-          const Text('Belum ada pengumuman. Ketuk + untuk menambah.', style: TextStyle(color: Colors.white, fontSize: 12)),
+          Text(bi('Belum ada pengumuman. Ketuk + untuk menambah.', '暂无公告。点击 + 添加。'), style: const TextStyle(color: Colors.white, fontSize: 12)),
         for (final p in _list)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 3),

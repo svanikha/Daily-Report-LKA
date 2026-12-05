@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../bahasa.dart';
 import '../data/lka.dart';
 import '../utils.dart';
 
@@ -42,11 +43,11 @@ class _Reno17CardState extends State<Reno17Card> {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-        Text('${angka(capai)} unit', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: c)),
-        Text(ada ? 'dari ${angka(tgt)} · ${_pct(capai, tgt)}' : 'Target menyusul', style: const TextStyle(fontSize: 11)),
-        Text('Estimasi ${angka(est.round())}${ada ? ' (${_pct(est, tgt)})' : ''}',
+        Text('${angka(capai)} ${bi('unit', '台')}', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: c)),
+        Text(ada ? '${bi('dari', '目标')} ${angka(tgt)} · ${_pct(capai, tgt)}' : bi('Target menyusul', '目标待定'), style: const TextStyle(fontSize: 11)),
+        Text('${bi('Estimasi', '预估')} ${angka(est.round())}${ada ? ' (${_pct(est, tgt)})' : ''}',
             style: TextStyle(fontSize: 11, color: Colors.indigo.shade400, fontWeight: FontWeight.w600)),
-        if (hari > 0) Text('+${angka(hari)} hari ini', style: const TextStyle(fontSize: 11)),
+        if (hari > 0) Text('+${angka(hari)} ${bi('hari ini', '今日')}', style: const TextStyle(fontSize: 11)),
       ]),
     );
   }
@@ -69,7 +70,7 @@ class _Reno17CardState extends State<Reno17Card> {
         TableRow(
           decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Colors.grey.shade400))),
           children: [
-            for (final h in ['#', 'Area · Sales', _by == 'po' ? 'PO' : 'Sell out', 'Target', '%', 'Est.'])
+            for (final h in ['#', bi('Area · Sales', '区域 · 销售'), _by == 'po' ? 'PO' : bi('Sell out', '零售'), bi('Target', '目标'), '%', bi('Est.', '预估')])
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 5),
                 child: Text(h, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
@@ -107,7 +108,7 @@ class _Reno17CardState extends State<Reno17Card> {
             Icon(Icons.star, size: 18, color: c),
             const SizedBox(width: 6),
             const Expanded(child: Text('RENO 17 SERIES', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 0.5))),
-            const Text('Produk fokus', style: TextStyle(fontSize: 11)),
+            Text(bi('Produk fokus', '重点产品'), style: const TextStyle(fontSize: 11)),
           ]),
           const SizedBox(height: 8),
           IntrinsicHeight(
@@ -115,12 +116,12 @@ class _Reno17CardState extends State<Reno17Card> {
               Expanded(child: _kotak(context, 'PO Reno 17', toNum(data['po_bulan']), toNum(target['po']), toNum(data['po_hari']))),
               const SizedBox(width: 8),
               Expanded(
-                  child: _kotak(context, 'Sell out Reno 17', toNum(data['so_bulan']), toNum(target['reno17']), toNum(data['so_hari']))),
+                  child: _kotak(context, bi('Sell out Reno 17', 'Reno 17 零售'), toNum(data['so_bulan']), toNum(target['reno17']), toNum(data['so_hari']))),
             ]),
           ),
           if (varian.isNotEmpty) ...[
             const SizedBox(height: 10),
-            const Text('PO per varian', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            Text(bi('PO per varian', '各型号 PO'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
             for (final v in varian)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 2),
@@ -134,14 +135,14 @@ class _Reno17CardState extends State<Reno17Card> {
           if (perSales.length > 1) ...[
             const SizedBox(height: 10),
             Row(children: [
-              const Expanded(
-                  child: Text('Ranking per area Sales', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold))),
+              Expanded(
+                  child: Text(bi('Ranking per area Sales', '各销售区域排名'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold))),
               SegmentedButton<String>(
                 showSelectedIcon: false,
                 style: const ButtonStyle(visualDensity: VisualDensity.compact, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-                segments: const [
-                  ButtonSegment(value: 'po', label: Text('By PO', style: TextStyle(fontSize: 12))),
-                  ButtonSegment(value: 'so', label: Text('By Sell out', style: TextStyle(fontSize: 12))),
+                segments: [
+                  ButtonSegment(value: 'po', label: Text(bi('By PO', '按 PO'), style: const TextStyle(fontSize: 12))),
+                  ButtonSegment(value: 'so', label: Text(bi('By Sell out', '按零售'), style: const TextStyle(fontSize: 12))),
                 ],
                 selected: {_by},
                 onSelectionChanged: (v) => setState(() => _by = v.first),

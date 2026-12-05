@@ -1,7 +1,8 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
+
+import '../bahasa.dart';import 'package:flutter/rendering.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../theme.dart';
@@ -57,7 +58,7 @@ class _LaporanGambarScreenState extends State<LaporanGambarScreen> {
             child: FilledButton.icon(
               onPressed: _sharing ? null : _share,
               icon: busyIcon(_sharing, Icons.share),
-              label: const Text('Bagikan gambar ke Feishu/Lark'),
+              label: Text(bi('Bagikan gambar ke Feishu/Lark', '分享图片到飞书 / Lark')),
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
             ),
           ),
@@ -119,7 +120,7 @@ Widget bingkaiLaporan({required String label, required String nama, required Str
           margin: const EdgeInsets.only(top: 12),
           color: const Color(0xFFF1F4F8),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          child: Text('Daily Report LKA · dibuat ${tglJam(wibNow())} WIB', style: const TextStyle(color: lgMuted, fontSize: 10)),
+          child: Text('Daily Report LKA · dibuat ${tglJamId(wibNow())} WIB', style: const TextStyle(color: lgMuted, fontSize: 10)),
         ),
       ]),
     );

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../bahasa.dart';
 import '../data/lka.dart';
 import '../utils.dart';
 import 'reno17_card.dart';
@@ -69,15 +70,15 @@ class ProdukFokusCard extends StatelessWidget {
                 Icon(Icons.local_fire_department, color: Colors.orange.shade700, size: 20),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text('PRODUK FOKUS · ${namaBulan(tanggal).toUpperCase()}',
+                  child: Text('${bi('PRODUK FOKUS', '重点产品')} · ${namaBulan(tanggal).toUpperCase()}',
                       style: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 0.5)),
                 ),
-                Text('${angka(total)} unit${tgt > 0 ? ' · ${(total / tgt * 100).toStringAsFixed(0)}%' : ''}',
+                Text('${angka(total)} ${bi('unit', '台')}${tgt > 0 ? ' · ${(total / tgt * 100).toStringAsFixed(0)}%' : ''}',
                     style: TextStyle(fontWeight: FontWeight.bold, color: cs.primary)),
               ]),
               Text(
-                'Hari ini +${angka(totalHari)} · Estimasi ${angka(hk.estimasi(total).round())}'
-                '${tgt > 0 ? ' dari target ${angka(tgt)}' : ''}${onTapRiwayat != null ? ' · ketuk untuk riwayat' : ''}',
+                '${bi('Hari ini', '今日')} +${angka(totalHari)} · ${bi('Estimasi', '预估')} ${angka(hk.estimasi(total).round())}'
+                '${tgt > 0 ? ' ${bi('dari target', '/ 目标')} ${angka(tgt)}' : ''}${onTapRiwayat != null ? ' · ${bi('ketuk untuk riwayat', '点击查看记录')}' : ''}',
                 style: const TextStyle(fontSize: 11.5),
               ),
               const SizedBox(height: 6),

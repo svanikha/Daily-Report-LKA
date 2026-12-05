@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../bahasa.dart';
 import '../data/lka.dart';
 import '../services/presence_service.dart';
 import '../utils.dart';
@@ -71,7 +72,7 @@ class KontribusiHpIot extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          judulKartu(context, Icons.donut_large, 'Kontribusi HP & IoT', sub: 'Bulan berjalan'),
+          judulKartu(context, Icons.donut_large, bi('Kontribusi HP & IoT', '手机与 IoT 贡献'), sub: bi('Bulan berjalan', '本月')),
           baris('Unit', uHp, uIot, (v) => '${angka(v)} unit'),
           baris('Value', vHp, vIot, rupiahSingkat),
         ]),
@@ -96,7 +97,7 @@ class ProduktivitasCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          judulKartu(context, Icons.trending_up, 'Produktivitas', sub: 'PC yang menjual ÷ PC bertugas hari itu'),
+          judulKartu(context, Icons.trending_up, bi('Produktivitas', '生产率'), sub: bi('PC yang menjual ÷ PC bertugas hari itu', '当天有销售的 PC ÷ 上班 PC')),
           Row(children: [
             Expanded(
               child: Text('${angka(jual)}/${angka(tugas)} = ${p.toStringAsFixed(0)}%',
@@ -104,7 +105,7 @@ class ProduktivitasCard extends StatelessWidget {
             ),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
               Text(rata.toStringAsFixed(1), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              const Text('unit HP / PC bulan ini', style: TextStyle(fontSize: 11)),
+              Text(bi('unit HP / PC bulan ini', '本月手机台数 / PC'), style: const TextStyle(fontSize: 11)),
             ]),
           ]),
         ]),
@@ -179,8 +180,9 @@ class UpdateStokCard extends StatelessWidget {
           child: judulKartu(
             context,
             Icons.inventory_2,
-            'Update stok',
-            sub: '${terakhir == null ? 'Belum ada update hari ini' : 'Terakhir ${jamMenit(terakhir)} WIB'} · ketuk untuk lihat stok toko',
+            bi('Update stok', '库存更新'),
+            sub: '${terakhir == null ? bi('Belum ada update hari ini', '今天尚无更新') : '${bi('Terakhir', '最近')} ${jamMenit(terakhir)} WIB'}'
+                ' · ${bi('ketuk untuk lihat stok toko', '点击查看门店库存')}',
             trailing: Text('${angka(toNum(data['sudah']))}/${angka(toNum(data['total']))}',
                 style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
           ),
@@ -198,9 +200,9 @@ class UpdateStokCard extends StatelessWidget {
       builder: (ctx) => FractionallySizedBox(
         heightFactor: 0.8,
         child: ListView(children: [
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
-            child: Text('Pilih toko', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(bi('Pilih toko', '选择门店'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
           ),
           for (final x in toko)
             ListTile(
@@ -249,8 +251,8 @@ class PeringkatCard extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           judulKartu(context, Icons.leaderboard, judul,
-              sub: 'Ranking rata-rata % target Unit, Value & Tipe fokus · ketuk untuk detail'),
-          if (urut.isEmpty) const Padding(padding: EdgeInsets.all(8), child: Text('Belum ada data')),
+              sub: bi('Ranking rata-rata % target Unit, Value & Tipe fokus · ketuk untuk detail', '按台数、金额与重点机型目标完成率平均值排名 · 点击查看详情')),
+          if (urut.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(bi('Belum ada data', '暂无数据'))),
           for (var i = 0; i < urut.length; i++) _row(context, i + 1, urut[i]),
         ]),
       ),
@@ -263,7 +265,7 @@ class PeringkatCard extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(label, style: TextStyle(fontSize: 10.5, color: Colors.grey.shade700)),
         Text(f(capai), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: c)),
-        Text(target > 0 ? '${_pct(capai, target)} dari ${f(target)}' : 'tanpa target',
+        Text(target > 0 ? '${_pct(capai, target)} ${bi('dari', '/')} ${f(target)}' : bi('tanpa target', '无目标'),
             style: TextStyle(fontSize: 10.5, color: c)),
       ]),
     );
@@ -289,10 +291,10 @@ class PeringkatCard extends StatelessWidget {
           ]),
           const SizedBox(height: 6),
           Row(children: [
-            _metrik('Unit HP', toNum(r['unit']), toNum(r['target_unit']), unit),
-            _metrik('Value HP', toNum(r['value']), toNum(r['target_value']), rupiahSingkat),
-            _metrik('Tipe fokus', toNum(r['fokus']), toNum(r['target_fokus']), unit),
-            _metrik('Unit IoT', toNum(r['iot']), toNum(r['target_iot']), unit),
+            _metrik(bi('Unit HP', '手机台数'), toNum(r['unit']), toNum(r['target_unit']), unit),
+            _metrik(bi('Value HP', '手机金额'), toNum(r['value']), toNum(r['target_value']), rupiahSingkat),
+            _metrik(bi('Tipe fokus', '重点机型'), toNum(r['fokus']), toNum(r['target_fokus']), unit),
+            _metrik(bi('Unit IoT', 'IoT 台数'), toNum(r['iot']), toNum(r['target_iot']), unit),
           ]),
         ]),
       ),
@@ -313,26 +315,26 @@ class SebaranPcCard extends StatelessWidget {
     final totalUnit = pcs.fold<num>(0, (a, p) => a + toNum(p['unit']));
     final produktivitas = total > 0 ? totalUnit / total : 0;
     final kelompok = <(String, Color, List<Map<String, dynamic>>)>[
-      ('< 1 unit', Colors.red.shade700, pcs.where((p) => toNum(p['unit']) < 1).toList()),
-      ('< 5 unit (1-4)', Colors.deepOrange, pcs.where((p) => toNum(p['unit']) >= 1 && toNum(p['unit']) < 5).toList()),
-      ('< 10 unit (5-9)', Colors.orange.shade800, pcs.where((p) => toNum(p['unit']) >= 5 && toNum(p['unit']) < 10).toList()),
-      ('10 unit ke atas', Colors.green.shade700, pcs.where((p) => toNum(p['unit']) >= 10).toList()),
+      (bi('< 1 unit', '< 1 台'), Colors.red.shade700, pcs.where((p) => toNum(p['unit']) < 1).toList()),
+      (bi('< 5 unit (1-4)', '< 5 台 (1-4)'), Colors.deepOrange, pcs.where((p) => toNum(p['unit']) >= 1 && toNum(p['unit']) < 5).toList()),
+      (bi('< 10 unit (5-9)', '< 10 台 (5-9)'), Colors.orange.shade800, pcs.where((p) => toNum(p['unit']) >= 5 && toNum(p['unit']) < 10).toList()),
+      (bi('10 unit ke atas', '10 台及以上'), Colors.green.shade700, pcs.where((p) => toNum(p['unit']) >= 10).toList()),
     ];
     String persen(int n) => total > 0 ? '${(n / total * 100).toStringAsFixed(0)}%' : '-';
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          judulKartu(context, Icons.speed, 'Produktivitas PC', sub: 'Total unit HP bulan ini ÷ total PC yang dipegang'),
+          judulKartu(context, Icons.speed, bi('Produktivitas PC', 'PC 生产率'), sub: bi('Total unit HP bulan ini ÷ total PC yang dipegang', '本月手机总台数 ÷ PC 总数')),
           Row(children: [
             Expanded(
-              child: Text('${produktivitas.toStringAsFixed(1)} unit / PC',
+              child: Text('${produktivitas.toStringAsFixed(1)} ${bi('unit', '台')} / PC',
                   style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
             ),
-            Text('${angka(totalUnit)} unit ÷ $total PC', style: TextStyle(color: Colors.grey.shade700)),
+            Text('${angka(totalUnit)} ${bi('unit', '台')} ÷ $total PC', style: TextStyle(color: Colors.grey.shade700)),
           ]),
           const Divider(height: 20),
-          const Text('Sebaran PC (unit HP bulan ini)', style: TextStyle(fontWeight: FontWeight.bold)),
+          Text(bi('Sebaran PC (unit HP bulan ini)', 'PC 分布（本月手机台数）'), style: const TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 4),
           for (final k in kelompok)
             Theme(
@@ -348,14 +350,14 @@ class SebaranPcCard extends StatelessWidget {
                       style: TextStyle(fontWeight: FontWeight.bold, color: k.$2)),
                 ]),
                 children: [
-                  if (k.$3.isEmpty) const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('Tidak ada')),
+                  if (k.$3.isEmpty) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(bi('Tidak ada', '无'))),
                   for (final p in k.$3)
                     ListTile(
                       dense: true,
                       contentPadding: const EdgeInsets.only(left: 18),
                       title: Text('${p['pc']}'),
                       subtitle: Text('${p['toko']}'),
-                      trailing: Text('${angka(toNum(p['unit']))} unit'),
+                      trailing: Text('${angka(toNum(p['unit']))} ${bi('unit', '台')}'),
                       onTap: () => onTapPc(p),
                     ),
                 ],
@@ -412,23 +414,23 @@ class _PencapaianStatusPcCardState extends State<PencapaianStatusPcCard> {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          judulKartu(context, Icons.groups, 'Pencapaian & status PC',
-              sub: 'Ranking rata-rata % target Unit, Value & Tipe fokus · ketuk untuk detail',
+          judulKartu(context, Icons.groups, bi('Pencapaian & status PC', 'PC 业绩与状态'),
+              sub: bi('Ranking rata-rata % target Unit, Value & Tipe fokus · ketuk untuk detail', '按台数、金额与重点机型目标完成率平均值排名 · 点击查看详情'),
               trailing: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Text('$kurang/${list.length}',
                     style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                         color: kurang > 0 ? Colors.red.shade700 : Colors.green.shade700)),
-                Text('belum lengkap', style: TextStyle(fontSize: 10, color: Colors.grey.shade700)),
+                Text(bi('belum lengkap', '未完成'), style: TextStyle(fontSize: 10, color: Colors.grey.shade700)),
               ])),
-          if (list.isEmpty) const Padding(padding: EdgeInsets.all(8), child: Text('Belum ada PC')),
+          if (list.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(bi('Belum ada PC', '暂无 PC'))),
           for (var i = 0; i < tampil.length; i++) _row(context, i + 1, tampil[i]),
           if (list.length > 10)
             Center(
               child: TextButton(
                 onPressed: () => setState(() => _semua = !_semua),
-                child: Text(_semua ? 'Tampilkan 10 teratas' : 'Lihat semua (${list.length} PC)'),
+                child: Text(_semua ? bi('Tampilkan 10 teratas', '显示前 10 名') : bi('Lihat semua (${list.length} PC)', '查看全部（${list.length} 名 PC）')),
               ),
             ),
         ]),
@@ -452,10 +454,10 @@ class _PencapaianStatusPcCardState extends State<PencapaianStatusPcCard> {
         ? [Pill(labelLibur(libur), color: Colors.teal)]
         : [
             lap != null
-                ? Pill('Lapor ${jamMenit(lap)}', color: Colors.green.shade700)
-                : Pill(lewat ? 'Tidak lapor' : 'Belum lapor', color: lewat ? Colors.red.shade700 : Colors.grey.shade700),
-            chip('Stok', _stok(r)),
-            r['nosell_hari'] == true ? Pill('NOSELL', color: Colors.orange.shade800) : chip('Jual', _jual(r)),
+                ? Pill('${bi('Lapor', '已报告')} ${jamMenit(lap)}', color: Colors.green.shade700)
+                : Pill(lewat ? bi('Tidak lapor', '未报告') : bi('Belum lapor', '尚未报告'), color: lewat ? Colors.red.shade700 : Colors.grey.shade700),
+            chip(bi('Stok', '库存'), _stok(r)),
+            r['nosell_hari'] == true ? Pill('NOSELL', color: Colors.orange.shade800) : chip(bi('Jual', '销售'), _jual(r)),
           ];
     return InkWell(
       onTap: () => widget.onTap(r),
@@ -471,24 +473,24 @@ class _PencapaianStatusPcCardState extends State<PencapaianStatusPcCard> {
                 Flexible(child: Text('${r['pc']}', style: const TextStyle(fontWeight: FontWeight.bold))),
               ]),
               Text(
-                  '${r['toko']} · aktif ${toNum(r['hari_aktif'])} hari'
-                  '${toNum(r['unit_hari']) > 0 ? ' · +${r['unit_hari']} hari ini' : ''}',
+                  '${r['toko']} · ${bi('aktif', '活跃')} ${toNum(r['hari_aktif'])} ${bi('hari', '天')}'
+                  '${toNum(r['unit_hari']) > 0 ? ' · +${r['unit_hari']} ${bi('hari ini', '今天')}' : ''}',
                   style: TextStyle(fontSize: 11, color: Colors.grey.shade700)),
               const SizedBox(height: 3),
               Wrap(spacing: 4, runSpacing: 4, children: chips),
             ]),
           ),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text('${angka(u)} unit · ${_pct(u, tu)}',
+            Text('${angka(u)} ${bi('unit', '台')} · ${_pct(u, tu)}',
                 style: TextStyle(fontWeight: FontWeight.w600, color: _warnaPct(u, tu, hk), fontSize: 12.5)),
             Text('${rupiahSingkat(v)} · ${_pct(v, tv)}',
                 style: TextStyle(fontWeight: FontWeight.w600, color: _warnaPct(v, tv, hk), fontSize: 12.5)),
-            Text('IoT ${angka(toNum(r['iot']))} · Fokus ${angka(toNum(r['fokus']))}', style: const TextStyle(fontSize: 11)),
+            Text('IoT ${angka(toNum(r['iot']))} · ${bi('Fokus', '重点')} ${angka(toNum(r['fokus']))}', style: const TextStyle(fontSize: 11)),
             Text(
-                'Est. ${angka(hk.estimasi(u).round())} unit · ${rupiahSingkat(hk.estimasi(v))}',
+                '${bi('Est.', '预估')} ${angka(hk.estimasi(u).round())} ${bi('unit', '台')} · ${rupiahSingkat(hk.estimasi(v))}',
                 style: TextStyle(fontSize: 11, color: Colors.indigo.shade700, fontWeight: FontWeight.w600)),
             Text(
-                'Est. IoT ${angka(hk.estimasi(toNum(r['iot'])).round())} · Fokus ${angka(hk.estimasi(toNum(r['fokus'])).round())}',
+                '${bi('Est.', '预估')} IoT ${angka(hk.estimasi(toNum(r['iot'])).round())} · ${bi('Fokus', '重点')} ${angka(hk.estimasi(toNum(r['fokus'])).round())}',
                 style: TextStyle(fontSize: 11, color: Colors.indigo.shade700)),
           ]),
         ]),
@@ -520,14 +522,14 @@ class _NosellPcCardState extends State<NosellPcCard> {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          judulKartu(context, Icons.money_off, 'NOSELL terbanyak',
-              sub: 'Hari kerja bulan ini tanpa penjualan HP & IoT',
-              trailing: Text('${angka(total)} hari',
+          judulKartu(context, Icons.money_off, bi('NOSELL terbanyak', 'NOSELL 最多'),
+              sub: bi('Hari kerja bulan ini tanpa penjualan HP & IoT', '本月无手机及 IoT 销售的工作日'),
+              trailing: Text('${angka(total)} ${bi('hari', '天')}',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.red.shade700))),
           if (list.isEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: Text('Tidak ada NOSELL bulan ini ✓', style: TextStyle(color: Colors.green.shade700)),
+              child: Text(bi('Tidak ada NOSELL bulan ini ✓', '本月无 NOSELL ✓'), style: TextStyle(color: Colors.green.shade700)),
             ),
           for (var i = 0; i < tampil.length; i++)
             InkWell(
@@ -549,7 +551,7 @@ class _NosellPcCardState extends State<NosellPcCard> {
           if (list.length > 10)
             TextButton(
               onPressed: () => setState(() => _semua = !_semua),
-              child: Text(_semua ? 'Tampilkan 10 teratas' : 'Lihat semua (${list.length} PC)'),
+              child: Text(_semua ? bi('Tampilkan 10 teratas', '显示前 10 名') : bi('Lihat semua (${list.length} PC)', '查看全部（${list.length} 名 PC）')),
             ),
         ]),
       ),
@@ -587,12 +589,12 @@ class NosellRekapCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 5),
             child: Row(children: [
               Expanded(child: Text('${r[namaKey] ?? '-'}')),
-              Text('${r['pc']} PC · rata-rata ${toNum(r['pc']) > 0 ? (toNum(r['nosell']) / toNum(r['pc'])).toStringAsFixed(1) : '0'}',
+              Text('${r['pc']} PC · ${bi('rata-rata', '平均')} ${toNum(r['pc']) > 0 ? (toNum(r['nosell']) / toNum(r['pc'])).toStringAsFixed(1) : '0'}',
                   style: TextStyle(fontSize: 11, color: Colors.grey.shade700)),
               const SizedBox(width: 8),
               SizedBox(
                 width: 64,
-                child: Text('${angka(toNum(r['nosell']))} hari',
+                child: Text('${angka(toNum(r['nosell']))} ${bi('hari', '天')}',
                     textAlign: TextAlign.right,
                     style: TextStyle(fontWeight: FontWeight.bold, color: toNum(r['nosell']) > 0 ? Colors.red.shade700 : Colors.green.shade700)),
               ),
@@ -608,13 +610,13 @@ class NosellRekapCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          judulKartu(context, Icons.money_off, 'NOSELL bulan ini',
-              sub: 'Total hari kerja PC tanpa penjualan · ketuk untuk detail',
-              trailing: Text('${angka(total)} hari',
+          judulKartu(context, Icons.money_off, bi('NOSELL bulan ini', '本月 NOSELL'),
+              sub: bi('Total hari kerja PC tanpa penjualan · ketuk untuk detail', 'PC 无销售工作日合计 · 点击查看详情'),
+              trailing: Text('${angka(total)} ${bi('hari', '天')}',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.red.shade700))),
-          _bagian('Per wilayah Trainer', trainer, 'trainer', onTapTrainer),
+          _bagian(bi('Per wilayah Trainer', '按培训师区域'), trainer, 'trainer', onTapTrainer),
           const Divider(),
-          _bagian('Per area Sales', sales, 'sales', onTapSales),
+          _bagian(bi('Per area Sales', '按销售区域'), sales, 'sales', onTapSales),
         ]),
       ),
     );
@@ -648,16 +650,16 @@ class ProduktivitasPcCard extends StatelessWidget {
             ]),
           ),
         );
-    String persen(int n) => tugas > 0 ? '${(n / tugas * 100).toStringAsFixed(0)}% PC bertugas' : '-';
+    String persen(int n) => tugas > 0 ? '${(n / tugas * 100).toStringAsFixed(0)}% ${bi('PC bertugas', '上班 PC')}' : '-';
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          judulKartu(context, Icons.trending_up, 'Produktivitas PC', sub: 'Hari itu · total ${pcs.length} PC'),
+          judulKartu(context, Icons.trending_up, bi('Produktivitas PC', 'PC 生产率'), sub: bi('Hari itu · total ${pcs.length} PC', '当天 · 共 ${pcs.length} 名 PC')),
           Row(children: [
-            kotak('Sudah jualan', jual, Colors.green.shade700, persen(jual)),
-            kotak('NOSELL / belum jual', nosell, Colors.red.shade700, persen(nosell)),
-            kotak('Offday / izin / sakit', off, Colors.teal, 'tidak dihitung'),
+            kotak(bi('Sudah jualan', '已销售'), jual, Colors.green.shade700, persen(jual)),
+            kotak(bi('NOSELL / belum jual', 'NOSELL / 未销售'), nosell, Colors.red.shade700, persen(nosell)),
+            kotak(bi('Offday / izin / sakit', '休息 / 请假 / 病假'), off, Colors.teal, bi('tidak dihitung', '不计入')),
           ]),
         ]),
       ),
@@ -678,7 +680,7 @@ class UpdateDailyPcCard extends StatelessWidget {
     final izin = pcs.where((p) => p['libur'] == 'izin' || p['libur'] == 'sakit').length;
     final closing = masuk.where((p) => toNum(p['unit_hari']) + toNum(p['iot_hari']) > 0).length;
     final nosell = masuk.length - closing;
-    String persen(int n) => masuk.isEmpty ? '-' : '${(n / masuk.length * 100).toStringAsFixed(0)}% dari PC masuk';
+    String persen(int n) => masuk.isEmpty ? '-' : '${(n / masuk.length * 100).toStringAsFixed(0)}% ${bi('dari PC masuk', '占上班 PC')}';
     Widget kotak(String label, int n, Color c, IconData icon, String sub) => Expanded(
           child: Container(
             margin: const EdgeInsets.all(3),
@@ -705,15 +707,16 @@ class UpdateDailyPcCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          judulKartu(context, Icons.today, 'Update Daily PC', sub: 'Hari itu · total ${pcs.length} PC'),
+          judulKartu(context, Icons.today, bi('Update Daily PC', 'PC 每日动态'), sub: bi('Hari itu · total ${pcs.length} PC', '当天 · 共 ${pcs.length} 名 PC')),
           Row(children: [
-            kotak('Total PC Masuk kerja', masuk.length, Colors.blue.shade700, Icons.how_to_reg,
-                pcs.isEmpty ? '-' : '${(masuk.length / pcs.length * 100).toStringAsFixed(0)}% dari total PC'),
-            kotak('Total PC Offday', off, Colors.teal, Icons.beach_access, izin > 0 ? 'termasuk $izin izin/sakit' : 'offday / izin / sakit'),
+            kotak(bi('Total PC Masuk kerja', '上班 PC 总数'), masuk.length, Colors.blue.shade700, Icons.how_to_reg,
+                pcs.isEmpty ? '-' : '${(masuk.length / pcs.length * 100).toStringAsFixed(0)}% ${bi('dari total PC', '占全部 PC')}'),
+            kotak(bi('Total PC Offday', '休息 PC 总数'), off, Colors.teal, Icons.beach_access,
+                izin > 0 ? bi('termasuk $izin izin/sakit', '含 $izin 名请假/病假') : bi('offday / izin / sakit', '休息 / 请假 / 病假')),
           ]),
           Row(children: [
-            kotak('Total PC Sudah Closing', closing, Colors.green.shade700, Icons.check_circle, persen(closing)),
-            kotak('Total PC Masih Nosell', nosell, Colors.red.shade700, Icons.remove_shopping_cart, persen(nosell)),
+            kotak(bi('Total PC Sudah Closing', '已成交 PC 总数'), closing, Colors.green.shade700, Icons.check_circle, persen(closing)),
+            kotak(bi('Total PC Masih Nosell', '仍未销售 PC 总数'), nosell, Colors.red.shade700, Icons.remove_shopping_cart, persen(nosell)),
           ]),
         ]),
       ),

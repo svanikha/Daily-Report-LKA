@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../bahasa.dart';
 import '../../services/presence_service.dart';
 import '../../services/session.dart';
 import '../../utils.dart';
@@ -53,7 +54,7 @@ class _RiwayatLoginScreenState extends State<RiwayatLoginScreen> {
         title: Text('${p['nama']}', style: const TextStyle(fontWeight: FontWeight.w600)),
         subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           StatusOnlineRow(status: s),
-          Text('Login terakhir: ${s.lastLogin == null ? '-' : waktuSingkat(s.lastLogin!)}',
+          Text('${bi('Login terakhir', '最近登录')}: ${s.lastLogin == null ? '-' : waktuSingkat(s.lastLogin!)}',
               style: const TextStyle(fontSize: 11.5)),
         ]),
         trailing: const Icon(Icons.history),
@@ -69,8 +70,8 @@ class _RiwayatLoginScreenState extends State<RiwayatLoginScreen> {
     int online(List<Map<String, dynamic>> l) => l.where((p) => StatusOnline.dari(p, parseWib).online).length;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Riwayat login Sales & Trainer'),
-        actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh), tooltip: 'Muat ulang')],
+        title: Text(bi('Riwayat login Sales & Trainer', '销售与培训师登录记录')),
+        actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh), tooltip: bi('Muat ulang', '刷新'))],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -80,13 +81,14 @@ class _RiwayatLoginScreenState extends State<RiwayatLoginScreen> {
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.all(12), children: [
                     InfoBanner(
-                      'Lampu hijau = sedang online (aplikasi terbuka < ${PresenceService.batasOnline.inMinutes} menit lalu). '
-                      'Ketuk nama untuk melihat riwayat login, buka aplikasi, dan keluar.',
+                      bi('Lampu hijau = sedang online (aplikasi terbuka < ${PresenceService.batasOnline.inMinutes} menit lalu). '
+                          'Ketuk nama untuk melihat riwayat login, buka aplikasi, dan keluar.',
+                          '绿灯 = 在线（${PresenceService.batasOnline.inMinutes} 分钟内打开过应用）。点击姓名查看登录、打开应用和退出记录。'),
                       icon: Icons.info_outline,
                     ),
-                    SectionHeader('Trainer · ${online(trainer)}/${trainer.length} online'),
+                    SectionHeader('${bi('Trainer', '培训师')} · ${online(trainer)}/${trainer.length} ${bi('online', '在线')}'),
                     for (final p in trainer) _tile(p),
-                    SectionHeader('Sales · ${online(sales)}/${sales.length} online'),
+                    SectionHeader('${bi('Sales', '销售')} · ${online(sales)}/${sales.length} ${bi('online', '在线')}'),
                     for (final p in sales) _tile(p),
                   ]),
                 ),

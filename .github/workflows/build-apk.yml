@@ -8,6 +8,7 @@ name: Build APK
 #   [tes] -> update otomatis HANYA untuk akun MT (latest_mt.json)
 #   tanpa [tes] -> Trainer & Sales (latest_sm.json)
 #   [pc]  -> juga dikirim ke semua PC (latest.json)
+#   [atasan] -> HANYA RGM, Asisten RGM, MT, Manajer LKA, PIC IoT (latest_atasan.json)
 
 on:
   push:
@@ -218,6 +219,9 @@ jobs:
           if git log -1 --format=%B | grep -qi '\[tes\]'; then
             up latest_mt.json
             echo "Mode TES: update hanya untuk akun MT." | tee -a ci-log.txt
+          elif git log -1 --format=%B | grep -qi '\[atasan\]'; then
+            up latest_atasan.json
+            echo "Mode ATASAN: update hanya untuk RGM, Asisten RGM, MT, Manajer LKA, PIC IoT." | tee -a ci-log.txt
           else
             up latest_sm.json
             if git log -1 --format=%B | grep -qi '\[pc\]'; then

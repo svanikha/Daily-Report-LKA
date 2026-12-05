@@ -71,7 +71,7 @@ class _LaporanTrainerScreenState extends State<LaporanTrainerScreen> {
           XFile.fromData(png.buffer.asUint8List(),
               mimeType: 'image/png', name: 'LaporanTrainer_${d.nama.replaceAll(' ', '_')}_${ymd(d.tanggal)}.png')
         ],
-        text: 'Laporan Trainer ${d.nama} · ${hariTgl(d.tanggal)}',
+        text: 'Laporan Trainer ${d.nama} · ${hariTglId(d.tanggal)}',
       ));
     } catch (e) {
       if (mounted) showErr(context, e);
@@ -238,7 +238,7 @@ class _GambarLaporan extends StatelessWidget {
             const Text('LAPORAN TRAINER',
                 style: TextStyle(color: Colors.white70, fontSize: 11, letterSpacing: 1.5, fontWeight: FontWeight.w600)),
             Text(d.nama.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold)),
-            Text('${hariTgl(d.tanggal)} · Timegone ${d.hk.timegoneText}',
+            Text('${hariTglId(d.tanggal)} · Timegone ${d.hk.timegoneText}',
                 style: const TextStyle(color: Colors.white, fontSize: 12)),
           ]),
         ),
@@ -297,7 +297,7 @@ class _GambarLaporan extends StatelessWidget {
           margin: const EdgeInsets.only(top: 12),
           color: const Color(0xFFF1F4F8),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          child: Text('Daily Report LKA · dibuat ${tglJam(wibNow())} WIB', style: const TextStyle(color: _muted, fontSize: 10)),
+          child: Text('Daily Report LKA · dibuat ${tglJamId(wibNow())} WIB', style: const TextStyle(color: _muted, fontSize: 10)),
         ),
       ]),
     );
