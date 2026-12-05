@@ -28,6 +28,7 @@ import 'offday_screen.dart';
 import 'organisasi_screen.dart';
 import 'produk_screen.dart';
 import 'rekap_stok_screen.dart';
+import 'riwayat_login_screen.dart';
 import '../../widgets/lapor_nosell.dart';
 import '../../widgets/laporan_iot.dart';
 import '../../widgets/laporan_mt.dart';
@@ -460,6 +461,8 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
       item(Icons.account_tree, 'Sales, Trainer & area', 'Tambah/ubah Trainer & Sales, area Sales, penugasan Trainer → Sales',
           const OrganisasiScreen()),
       item(Icons.table_chart, 'Export data Excel', 'Ringkasan harian, penjualan, stok, MS, cek limit (semua area)', const ExportScreen()),
+      item(Icons.manage_history, 'Riwayat login Sales & Trainer', 'Status online, login terakhir, riwayat buka aplikasi',
+          const RiwayatLoginScreen()),
       item(Icons.history, 'Riwayat perubahan', 'Produk, harga, KPI, dan target', const AuditScreen()),
       const SectionHeader('Akun'),
       Card(child: ListTile(leading: const Icon(Icons.key), title: const Text('Ganti password'), onTap: () => changePasswordDialog(context))),
@@ -486,6 +489,9 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
       const SectionHeader('Data PC'),
       item(Icons.table_chart, 'Export data Excel', 'Ringkasan harian per toko & per PC, penjualan, stok, MS, cek limit ($cak)',
           const ExportScreen()),
+      if (me.isMt)
+        item(Icons.manage_history, 'Riwayat login Sales & Trainer', 'Status online, login terakhir, riwayat buka aplikasi',
+            const RiwayatLoginScreen()),
       item(Icons.inventory, 'Rekap stok & DOS', me.isMt ? 'Stok semua area & per area Sales' : 'Stok & DOS $cak', RekapStokScreen(tanggal: _tanggal)),
       const SectionHeader('Pengaturan'),
       item(Icons.sell, 'Produk HP & IoT', me.isMt ? 'List produk per area, tambah ke semua area' : 'List produk $cak',

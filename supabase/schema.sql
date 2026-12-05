@@ -1402,7 +1402,7 @@ drop policy if exists audit_log_read on public.audit_log;
 create policy audit_log_read on public.audit_log for select to authenticated using (public.is_atasan());
 
 drop policy if exists login_log_select on public.login_log;
-create policy login_log_select on public.login_log for select to authenticated using (public.can_view_pc(profile_id) or public.is_mt());
+create policy login_log_select on public.login_log for select to authenticated using (public.can_view_pc(profile_id) or public.is_atur_org());
 
 -- KPI: semua akun boleh melihat; ubah oleh Trainer untuk wilayahnya sendiri dan MT untuk semua wilayah
 do $$
