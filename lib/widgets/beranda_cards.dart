@@ -665,3 +665,58 @@ class ProduktivitasPcCard extends StatelessWidget {
   }
 }
 
+/// Update Daily PC (ringkasan beranda atasan): total PC masuk, offday, sudah closing, masih NOSELL hari itu.
+/// Cakupan mengikuti beranda: MT/RGM/Asisten RGM/Manajer semua area, Trainer area Sales-nya, Sales PC handle-nya.
+class UpdateDailyPcCard extends StatelessWidget {
+  final List<Map<String, dynamic>> pcs;
+  const UpdateDailyPcCard({super.key, required this.pcs});
+
+  @override
+  Widget build(BuildContext context) {
+    final masuk = pcs.where((p) => p['libur'] == null).toList();
+    final off = pcs.length - masuk.length;
+    final izin = pcs.where((p) => p['libur'] == 'izin' || p['libur'] == 'sakit').length;
+    final closing = masuk.where((p) => toNum(p['unit_hari']) + toNum(p['iot_hari']) > 0).length;
+    final nosell = masuk.length - closing;
+    String persen(int n) => masuk.isEmpty ? '-' : '${(n / masuk.length * 100).toStringAsFixed(0)}% dari PC masuk';
+    Widget kotak(String label, int n, Color c, IconData icon, String sub) => Expanded(
+          child: Container(
+            margin: const EdgeInsets.all(3),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            decoration: BoxDecoration(
+              color: c.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: c.withValues(alpha: 0.3)),
+            ),
+            child: Row(children: [
+              Icon(icon, color: c, size: 26),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('$n', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: c, height: 1.1)),
+                  Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                  Text(sub, style: TextStyle(fontSize: 10.5, color: Colors.grey.shade700)),
+                ]),
+              ),
+            ]),
+          ),
+        );
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          judulKartu(context, Icons.today, 'Update Daily PC', sub: 'Hari itu · total ${pcs.length} PC'),
+          Row(children: [
+            kotak('Total PC Masuk kerja', masuk.length, Colors.blue.shade700, Icons.how_to_reg,
+                pcs.isEmpty ? '-' : '${(masuk.length / pcs.length * 100).toStringAsFixed(0)}% dari total PC'),
+            kotak('Total PC Offday', off, Colors.teal, Icons.beach_access, izin > 0 ? 'termasuk $izin izin/sakit' : 'offday / izin / sakit'),
+          ]),
+          Row(children: [
+            kotak('Total PC Sudah Closing', closing, Colors.green.shade700, Icons.check_circle, persen(closing)),
+            kotak('Total PC Masih Nosell', nosell, Colors.red.shade700, Icons.remove_shopping_cart, persen(nosell)),
+          ]),
+        ]),
+      ),
+    );
+  }
+}

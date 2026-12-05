@@ -5,10 +5,12 @@ import 'package:excel/excel.dart'
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../data/lka.dart';
 import '../../services/session.dart';
 import '../../utils.dart';
 import '../../widgets/widgets.dart';
 import '../../widgets/cakupan_data.dart';
+import 'ms_area_screen.dart';
 
 /// Tarik data ke Excel (MT / Trainer / Sales): pilih rentang tanggal & toko.
 /// Sheet: Harian per toko, Harian per PC, Total per Sales, Total per toko, Total per PC, Penjualan, Stok,
@@ -303,6 +305,23 @@ class _ExportScreenState extends State<ExportScreen> {
             for (final t in _toko) DropdownMenuItem<int?>(value: toNum(t['id']).toInt(), child: Text('${t['nama']} · ${t['area']}')),
           ],
           onChanged: (v) => setState(() => _store = v),
+        ),
+        const SectionHeader('MS Allbrand'),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.pie_chart),
+            title: const Text('Lihat MS Allbrand area', style: TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text('OPPO vs semua brand per toko · per ${tglPendek(_rentang.end)}'
+                '${_store == null ? '' : ' · toko terpilih'} (juga ada di sheet "MS Allbrand")'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => MsAreaScreen(
+                filter: Cakupan(storeId: _store),
+                tanggal: _rentang.end,
+                judul: Session.current?.cakupan ?? 'Semua area',
+              ),
+            )),
+          ),
         ),
         if (_hasil != null) ...[
           const SizedBox(height: 16),

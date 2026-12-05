@@ -283,6 +283,7 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
           tanggal: _tanggal,
           onTapRiwayat: () => _riwayat('FOKUS'),
         ),
+        UpdateDailyPcCard(pcs: pcs),
         Reno17HeroesCard(tanggal: _tanggal),
         TimegoneBar(hk: hk, tampilSisa: false),
         KalenderPenjualan(
@@ -320,7 +321,11 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
             judul: 'Kontribusi tipe',
             icon: Icons.donut_large,
             builder: (_) => KontribusiTipe(key: ValueKey('kt-$key'), filter: _filter, tanggal: _tanggal)),
-        KontribusiHpIot(bulan: asMap(_b['bulan'])),
+        MuatSaatDiketuk(
+            id: 'atasan-hpiot',
+            judul: 'Kontribusi HP & IoT',
+            icon: Icons.pie_chart_outline,
+            builder: (_) => KontribusiHpIot(key: ValueKey('hpiot-$key'), bulan: asMap(_b['bulan']))),
         MuatSaatDiketuk(
             id: 'atasan-kb',
             judul: 'Kontribusi cara bayar',
@@ -354,8 +359,8 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
         onTap: _bukaTrainer,
       );
       out.addAll([
-        if (!me.lihatSemua) _kartuRekapStok(),
-        if (_level == 'mt') ...[
+        // 1. Laporan gambar
+        if (_level == 'mt')
           if (me.isPicIot)
             LaporanIotCard(
               data: DataLaporanIot(
@@ -380,19 +385,7 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
                 perSales: perSales,
               ),
             ),
-          _kartuRekapStok(),
-          peringkatTrainer,
-          peringkatSales,
-          NosellRekapCard(
-            trainer: asList(_b['per_trainer']),
-            sales: perSales,
-            total: toNum(_b['nosell_total']),
-            onTapTrainer: _bukaTrainer,
-            onTapSales: _bukaSales,
-          ),
-          SebaranPcCard(pcs: pcs, onTapPc: _bukaPc),
-        ],
-        if (_level == 'trainer') ...[
+        if (_level == 'trainer')
           LaporanTrainerCard(
             data: DataLaporanTrainer(
               nama: _trainer != null ? '${_trainer!['trainer']}' : me.nama,
@@ -404,13 +397,9 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
               pcs: pcs,
             ),
           ),
-          peringkatSales,
-          SebaranPcCard(pcs: pcs, onTapPc: _bukaPc),
-        ],
-        if (me.bolehUbah) LaporNosellCard(pcs: pcs, tanggal: _tanggal, onSelesai: _segarkan),
-        PencapaianStatusPcCard(pcs: pcs, hk: hk, hariIni: hariIni, onTap: _bukaPc),
-        ProduktivitasPcCard(pcs: pcs),
-        NosellPcCard(pcs: pcs, onTapPc: _bukaPc),
+        // 2. Rekap stok & DOS, lalu lapor PC NOSELL (Sales & Trainer), update stok, MS Allbrand
+        if (!me.lihatSemua || _level == 'mt') _kartuRekapStok(),
+        if (me.isTrainer || me.isSales) LaporNosellCard(pcs: pcs, tanggal: _tanggal, onSelesai: _segarkan),
         UpdateStokCard(data: asMap(_b['stok']), onTapToko: _bukaStok),
         Card(
           child: ListTile(
@@ -423,6 +412,24 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
             )),
           ),
         ),
+        // 3. Pencapaian Trainer, Sales, PC
+        if (_level == 'mt') peringkatTrainer,
+        if (_level == 'mt' || _level == 'trainer') ...[
+          peringkatSales,
+          SebaranPcCard(pcs: pcs, onTapPc: _bukaPc),
+        ],
+        // 4. Produktivitas, total NOSELL, pencapaian & status PC
+        ProduktivitasPcCard(pcs: pcs),
+        if (_level == 'mt')
+          NosellRekapCard(
+            trainer: asList(_b['per_trainer']),
+            sales: perSales,
+            total: toNum(_b['nosell_total']),
+            onTapTrainer: _bukaTrainer,
+            onTapSales: _bukaSales,
+          ),
+        NosellPcCard(pcs: pcs, onTapPc: _bukaPc),
+        PencapaianStatusPcCard(pcs: pcs, hk: hk, hariIni: hariIni, onTap: _bukaPc),
       ]);
     }
     return RefreshIndicator(onRefresh: _segarkan, child: ListView(padding: const EdgeInsets.all(12), children: out));
