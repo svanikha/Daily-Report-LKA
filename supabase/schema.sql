@@ -1115,8 +1115,8 @@ begin
           v_wu := coalesce((select sum(x.qty) from public.sales x where x.pc_id = p_pc and x.tanggal between v_d1 and v_d2
                               and (x.tipe = 'HP' or (x.tipe = 'IOT' and x.harga >= 2000000))), 0);
           -- wajib mencapai target minggu itu (jika target sudah diunggah)
-          continue when v_wu < coalesce((select t.nilai from public.pc_targets t where t.pc_id = p_pc and t.bulan = v_awal
-                                            and t.jenis = 'minggu_' || v_w), 0);
+          continue when v_wu < coalesce((select pt.nilai from public.pc_targets pt where pt.pc_id = p_pc and pt.bulan = v_awal
+                                            and pt.jenis = 'minggu_' || v_w), 0);
           if v_wu >= a.batas_min and (a.batas_max is null or v_wu <= a.batas_max) then
             v_bonus := v_bonus || jsonb_build_array(jsonb_build_object(
               'nama', a.nama || ' (minggu ' || v_w || ')', 'grup', null, 'capai', v_wu, 'jumlah', a.nilai));

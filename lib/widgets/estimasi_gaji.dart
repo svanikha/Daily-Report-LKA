@@ -45,8 +45,22 @@ class _EstimasiGajiCardState extends State<EstimasiGajiCard> {
   Widget build(BuildContext context) {
     final r = _r;
     if (_error != null) {
-      // Belum ada aturan KPI di server (tahap2a.sql belum dijalankan): sembunyikan kartu.
-      return const SizedBox.shrink();
+      // Tampilkan pesan (jangan sembunyikan kartu) agar masalah server terlihat.
+      return Card(
+        child: ListTile(
+          leading: const Icon(Icons.payments),
+          title: const Text('Estimasi gaji belum bisa dihitung'),
+          subtitle: Text(_error!, maxLines: 3, overflow: TextOverflow.ellipsis),
+          trailing: IconButton(
+            tooltip: 'Coba lagi',
+            icon: const Icon(Icons.refresh),
+            onPressed: () {
+              setState(() => _error = null);
+              _load();
+            },
+          ),
+        ),
+      );
     }
     if (r == null) {
       return const Card(child: Padding(padding: EdgeInsets.all(16), child: LinearProgressIndicator()));
