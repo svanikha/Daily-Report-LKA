@@ -34,13 +34,16 @@ class Profile {
   bool get isSales => role == 'sales';
   bool get isTrainer => role == 'trainer';
   /// MT dan RGM (RGM: di atas Manajer LKA, akses setara MT).
-  bool get isMt => role == 'mt' || role == 'rgm';
+  bool get isMt => role == 'mt' || role == 'rgm' || role == 'asrgm';
   bool get isRgm => role == 'rgm';
+
+  /// PIC IoT: melihat semua area (fokus pencapaian IoT), tanpa mengubah data.
+  bool get isPicIot => role == 'pic_iot';
 
   /// Manajer LKA: melihat semua area seperti MT, tanpa bisa mengubah data.
   bool get isManajer => role == 'manajer';
-  bool get lihatSemua => isMt || isManajer;
-  bool get bolehUbah => !isManajer;
+  bool get lihatSemua => isMt || isManajer || isPicIot;
+  bool get bolehUbah => !isManajer && !isPicIot;
 
   /// MT, Trainer, dan Sales memakai beranda atasan.
   bool get usesAdminHome => !isPc;
@@ -49,7 +52,7 @@ class Profile {
 
   /// Ringkasan cakupan untuk judul layar.
   String get cakupan => switch (role) {
-        'rgm' || 'mt' || 'manajer' => 'Semua area',
+        'rgm' || 'asrgm' || 'mt' || 'manajer' || 'pic_iot' => 'Semua area',
         'trainer' => 'Wilayah Trainer',
         'sales' => area.isEmpty ? 'Belum punya area' : 'Area $area',
         _ => toko,
@@ -74,6 +77,8 @@ String labelRole(String role) => switch (role) {
       'sales' => 'Sales',
       'trainer' => 'Trainer',
       'rgm' => 'RGM',
+      'asrgm' => 'Asisten RGM',
+      'pic_iot' => 'PIC IoT',
       'mt' => 'Manajer Trainer',
       'manajer' => 'Manajer LKA',
       _ => role,

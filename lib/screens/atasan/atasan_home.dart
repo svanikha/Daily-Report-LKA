@@ -29,6 +29,8 @@ import 'organisasi_screen.dart';
 import 'produk_screen.dart';
 import 'rekap_stok_screen.dart';
 import '../../widgets/lapor_nosell.dart';
+import '../../widgets/laporan_iot.dart';
+import '../../widgets/laporan_mt.dart';
 import '../../widgets/laporan_trainer.dart';
 import '../../widgets/pengumuman_card.dart';
 import '../../widgets/reno17_heroes.dart';
@@ -354,6 +356,30 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
       out.addAll([
         if (!me.lihatSemua) _kartuRekapStok(),
         if (_level == 'mt') ...[
+          if (me.isPicIot)
+            LaporanIotCard(
+              data: DataLaporanIot(
+                nama: me.nama,
+                tanggal: _tanggal,
+                hk: hk,
+                bulan: asMap(_b['bulan']),
+                target: asMap(_b['target']),
+                pcs: pcs,
+                perSales: perSales,
+                perTrainer: asList(_b['per_trainer']),
+              ),
+            )
+          else
+            LaporanMtCard(
+              data: DataLaporanMt(
+                nama: me.nama,
+                tanggal: _tanggal,
+                hk: hk,
+                reno17: asMap(_b['reno17']),
+                pcs: pcs,
+                perSales: perSales,
+              ),
+            ),
           _kartuRekapStok(),
           peringkatTrainer,
           peringkatSales,
@@ -437,7 +463,7 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
   }
 
   Widget _kelola() {
-    if (me.isManajer) return _kelolaManajer();
+    if (me.isManajer || me.isPicIot) return _kelolaManajer();
     void go(Widget w) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
     Widget item(IconData icon, String title, String sub, Widget page) => Card(
           child: ListTile(

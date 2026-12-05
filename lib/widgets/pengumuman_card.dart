@@ -20,7 +20,7 @@ class _PengumumanCardState extends State<PengumumanCard> {
 
   bool get _bolehAtur {
     final r = Session.current?.role;
-    return r == 'mt' || r == 'rgm' || r == 'manajer';
+    return r == 'mt' || r == 'rgm' || r == 'asrgm' || r == 'manajer';
   }
 
   @override

@@ -21,7 +21,7 @@ create extension if not exists pgcrypto;
 create table if not exists public.profiles (
   id uuid primary key default gen_random_uuid(),
   nama text not null,
-  role text not null check (role in ('rgm', 'mt', 'manajer', 'trainer', 'sales', 'pc')),   -- rgm = RGM (setara MT); manajer = Manajer LKA (lihat saja)
+  role text not null,   -- rgm = RGM, asrgm = Asisten RGM (setara MT); manajer = Manajer LKA (lihat saja); pic_iot = PIC IoT (lihat semua area)
   store_id int,                                 -- wajib untuk PC (FK ditambah setelah tabel stores)
   email text not null unique,
   auth_uid uuid unique references auth.users(id) on delete set null,
@@ -54,7 +54,7 @@ do $$ begin
 exception when duplicate_object then null;
 end $$;
 alter table public.profiles drop constraint if exists profiles_role_check;
-alter table public.profiles add constraint profiles_role_check check (role in ('rgm', 'mt', 'manajer', 'trainer', 'sales', 'pc'));
+alter table public.profiles add constraint profiles_role_check check (role in ('rgm', 'asrgm', 'mt', 'manajer', 'pic_iot', 'trainer', 'sales', 'pc'));
 alter table public.profiles drop constraint if exists profiles_pc_store_check;
 alter table public.profiles add constraint profiles_pc_store_check check (role <> 'pc' or store_id is not null);
 
@@ -490,24 +490,24 @@ $$;
 
 create or replace function public.is_mt() returns boolean
 language sql stable security definer set search_path = public as $$
-  select coalesce(public.my_role() in ('mt', 'rgm'), false)
+  select coalesce(public.my_role() in ('mt', 'rgm', 'asrgm'), false)
 $$;
 
 create or replace function public.is_atasan() returns boolean
 language sql stable security definer set search_path = public as $$
-  select coalesce(public.my_role() in ('rgm', 'mt', 'manajer', 'trainer', 'sales'), false)
+  select coalesce(public.my_role() in ('rgm', 'asrgm', 'mt', 'manajer', 'pic_iot', 'trainer', 'sales'), false)
 $$;
 
 -- Atur organisasi (Trainer, Sales, area): MT, RGM, dan Manajer LKA
 create or replace function public.is_atur_org() returns boolean
 language sql stable security definer set search_path = public as $$
-  select coalesce(public.my_role() in ('mt', 'rgm', 'manajer'), false)
+  select coalesce(public.my_role() in ('mt', 'rgm', 'asrgm', 'manajer'), false)
 $$;
 
 -- Boleh mengubah data (Manajer LKA hanya melihat)
 create or replace function public.is_pengubah() returns boolean
 language sql stable security definer set search_path = public as $$
-  select coalesce(public.my_role() in ('rgm', 'mt', 'trainer', 'sales'), false)
+  select coalesce(public.my_role() in ('rgm', 'asrgm', 'mt', 'trainer', 'sales'), false)
 $$;
 
 create or replace function public.today_wib() returns date
@@ -541,8 +541,10 @@ language sql stable security definer set search_path = public as $$
   select a.id from public.areas a
    where case public.my_role()
            when 'rgm' then true
+           when 'asrgm' then true
            when 'mt' then true
            when 'manajer' then true
+           when 'pic_iot' then true
            when 'trainer' then a.sales_id in (select sales_id from public.trainer_sales where trainer_id = public.my_profile_id())
            when 'sales' then a.sales_id = public.my_profile_id()
            when 'pc' then a.id = public.store_area(public.my_store_id())
@@ -1445,7 +1447,7 @@ language sql stable security definer set search_path = public as $$
            'toko', coalesce(s.nama, ''),
            'area', coalesce(sa.nama, (select string_agg(a.nama, ', ' order by a.nama) from public.areas a where a.sales_id = p.id), ''),
            'sudah_daftar', p.auth_uid is not null)
-         order by case p.role when 'rgm' then -1 when 'mt' then 0 when 'manajer' then 0 when 'trainer' then 1 when 'sales' then 2 else 3 end, p.nama), '[]'::jsonb)
+         order by case p.role when 'rgm' then -2 when 'asrgm' then -1 when 'mt' then 0 when 'manajer' then 0 when 'pic_iot' then 1 when 'trainer' then 1 when 'sales' then 2 else 3 end, p.nama), '[]'::jsonb)
     from public.profiles p
     left join public.stores s on s.id = p.store_id
     left join public.areas sa on sa.id = s.area_id
@@ -1518,7 +1520,7 @@ end $$;
 create or replace function public.boleh_atur_akun(v public.profiles) returns boolean
 language sql stable security definer set search_path = public as $$
   select coalesce((
-    v.role not in ('mt', 'rgm') and (
+    v.role not in ('mt', 'rgm', 'asrgm') and (
        public.is_mt()
     or (v.role = 'pc' and public.can_manage_store(v.store_id))
     or (v.role = 'sales' and public.my_role() = 'trainer'
@@ -2802,6 +2804,12 @@ on conflict (email) do nothing;
 -- Akun RGM (di atas Manajer LKA, akses setara MT). Membuat password sendiri saat login pertama.
 insert into public.profiles (nama, role, email)
 values ('LYU CAIHONG (MISS RAINBOW)', 'rgm', 'rgm.lyu.caihong@dailyreportlka.app')
+on conflict (email) do nothing;
+
+-- Akun Asisten RGM (akses setara MT/RGM) dan PIC IoT (melihat semua area, fokus IoT). Membuat password sendiri saat login pertama.
+insert into public.profiles (nama, role, email)
+values ('JENNI WIJAYA', 'asrgm', 'asrgm.jenni.wijaya@dailyreportlka.app'),
+       ('RAMA DONA WIJAYANTI', 'pic_iot', 'piciot.rama.dona.wijayanti@dailyreportlka.app')
 on conflict (email) do nothing;
 
 -- Akun Manajer Trainer. Buat juga di Authentication -> Users dengan email yang sama.
