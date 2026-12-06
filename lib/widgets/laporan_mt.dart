@@ -184,26 +184,42 @@ class _GambarMt extends StatelessWidget {
     final areas = perArea.keys.toList()..sort((a, b) => rataUnit(perArea[b]!).compareTo(rataUnit(perArea[a]!)));
 
     // MS Allbrand per Trainer (hari ini & todate)
-    num jumlahMap(dynamic m) => asMap(m).values.fold<num>(0, (s, v) => s + toNum(v));
     final msTr = <String, List<Map<String, dynamic>>>{};
     for (final x in ms) {
       msTr.putIfAbsent(d.trainerDari(x), () => []).add(x);
     }
     final msTrainers = msTr.keys.toList()..sort(urutTr);
-    List<Object> barisMs(String label, List<Map<String, dynamic>> l) {
-      final oh = l.fold<num>(0, (s, x) => s + toNum(x['oppo_hari']));
-      final lh = l.fold<num>(0, (s, x) => s + jumlahMap(x['brand_hari']));
-      final ob = l.fold<num>(0, (s, x) => s + toNum(x['oppo_bulan']));
-      final lb = l.fold<num>(0, (s, x) => s + jumlahMap(x['brand_bulan']));
-      return [
-        label,
-        '${l.where((x) => x['terisi'] == true).length}/${l.length}',
-        angka(oh),
-        angka(lh),
-        angkaLaporan(oh + lh > 0 ? '${(oh / (oh + lh) * 100).toStringAsFixed(0)}%' : '-', lgInk),
-        angkaLaporan(ob + lb > 0 ? '${(ob / (ob + lb) * 100).toStringAsFixed(0)}%' : '-', lgInk),
-      ];
+    // Tabel MS per brand (OPPO + setiap kompetitor): unit & % hari ini dan todate. Brand tanpa unit disembunyikan.
+    Widget tabelMs(List<Map<String, dynamic>> l) {
+      final hari = <String, num>{'OPPO': l.fold<num>(0, (s, x) => s + toNum(x['oppo_hari']))};
+      final bulan = <String, num>{'OPPO': l.fold<num>(0, (s, x) => s + toNum(x['oppo_bulan']))};
+      for (final x in l) {
+        asMap(x['brand_hari']).forEach((b, v) => hari[b] = (hari[b] ?? 0) + toNum(v));
+        asMap(x['brand_bulan']).forEach((b, v) => bulan[b] = (bulan[b] ?? 0) + toNum(v));
+      }
+      final totH = hari.values.fold<num>(0, (s, v) => s + v);
+      final totB = bulan.values.fold<num>(0, (s, v) => s + v);
+      final brand = {...hari.keys, ...bulan.keys}.where((b) => (hari[b] ?? 0) + (bulan[b] ?? 0) > 0).toList()
+        ..sort((a, b) => (bulan[b] ?? 0).compareTo(bulan[a] ?? 0));
+      String p(num v, num tot) => tot > 0 ? '${(v / tot * 100).toStringAsFixed(1)}%' : '-';
+      Object sel(String b, String s) => b == 'OPPO' ? angkaLaporan(s, lgHijau) : s;
+      return tabelLaporan([
+        [t('Brand', '品牌'), t('Hari ini', '今日'), t('MS hari ini', '今日 MS'), t('Todate', '累计'), t('MS todate', '累计 MS')],
+        for (final b in brand)
+          [
+            sel(b, b),
+            sel(b, angka(hari[b] ?? 0)),
+            sel(b, p(hari[b] ?? 0, totH)),
+            sel(b, angka(bulan[b] ?? 0)),
+            sel(b, p(bulan[b] ?? 0, totB)),
+          ],
+        [t('TOTAL', '合计'), angka(totH), totH > 0 ? '100%' : '-', angka(totB), totB > 0 ? '100%' : '-'],
+      ], lebar: const {0: FlexColumnWidth(1.6)}, totalTerakhir: true);
     }
+
+    String tokoIsi(List<Map<String, dynamic>> l) =>
+        t('toko isi hari ini ${l.where((x) => x['terisi'] == true).length}/${l.length}',
+            '今日已填门店 ${l.where((x) => x['terisi'] == true).length}/${l.length}');
 
     final tot = pcs;
     final r = d.reno17;
@@ -309,17 +325,17 @@ class _GambarMt extends StatelessWidget {
             '${n(tot, closing)}/${n(tot, masuk)}',
           ],
         ], lebar: const {0: FlexColumnWidth(1.8)}, totalTerakhir: true),
-        judulLaporan('7', t('MS ALLBRAND PER TRAINER', '各培训师全品牌市场份额 (MS)')),
+        judulLaporan('7', t('MS ALLBRAND SEMUA AREA', '全部区域全品牌市场份额 (MS)')),
         if (msError != null)
           catatan(t('MS Allbrand gagal dimuat: $msError', '全品牌 MS 加载失败：$msError'))
         else ...[
-          tabelLaporan([
-            [t('Trainer', '培训师'), t('Toko isi', '已填门店'), 'OPPO', t('Brand lain', '其他品牌'), t('MS hari ini', '今日 MS'), t('MS todate', '累计 MS')],
-            for (final tr in msTrainers) barisMs(namaTr(tr), msTr[tr]!),
-            barisMs(t('TOTAL', '合计'), ms),
-          ], lebar: const {0: FlexColumnWidth(2)}, totalTerakhir: true),
-          catatan(t('MS = unit HP OPPO ÷ (OPPO + semua brand lain). Toko isi = toko yang sudah input MS Allbrand hari ini.',
-              'MS = OPPO 手机台数 ÷（OPPO + 其他所有品牌）。已填门店 = 今日已填写全品牌数据的门店。')),
+          tabelMs(ms),
+          catatan('${tokoIsi(ms)}. ${t('MS = unit brand ÷ total unit semua brand (termasuk OPPO). Urut dari unit todate terbanyak.', 'MS = 品牌台数 ÷ 所有品牌总台数（含 OPPO）。按累计台数从多到少排序。')}'),
+          for (var i = 0; i < msTrainers.length; i++) ...[
+            judulLaporan('7.${i + 1}', '${t('MS ALLBRAND', '全品牌 MS')} · ${namaTr(msTrainers[i])}'),
+            tabelMs(msTr[msTrainers[i]]!),
+            catatan(tokoIsi(msTr[msTrainers[i]]!)),
+          ],
         ],
         judulLaporan('8', t('PENCAPAIAN RENO 17 SERIES (BULAN INI)', 'RENO 17 系列业绩（本月）')),
         tabelLaporan([
