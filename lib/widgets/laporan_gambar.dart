@@ -16,12 +16,20 @@ class LaporanGambarScreen extends StatefulWidget {
   final String namaFile;
   final String teksBagikan;
   final Widget gambar;
+
+  /// Tombol tambahan di AppBar (mis. pilihan bahasa gambar).
+  final List<Widget> aksi;
+
+  /// false = data gambar masih dimuat: tombol bagikan dinonaktifkan.
+  final bool siap;
   const LaporanGambarScreen({
     super.key,
     required this.judul,
     required this.namaFile,
     required this.teksBagikan,
     required this.gambar,
+    this.aksi = const [],
+    this.siap = true,
   });
 
   @override
@@ -51,12 +59,12 @@ class _LaporanGambarScreenState extends State<LaporanGambarScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(widget.judul)),
+        appBar: AppBar(title: Text(widget.judul), actions: widget.aksi),
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: FilledButton.icon(
-              onPressed: _sharing ? null : _share,
+              onPressed: _sharing || !widget.siap ? null : _share,
               icon: busyIcon(_sharing, Icons.share),
               label: Text(bi('Bagikan gambar ke Feishu/Lark', '分享图片到飞书 / Lark')),
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
@@ -101,7 +109,8 @@ const lgHijau = Color(0xFF1B8A4B);
 const lgMerah = Color(0xFFC62828);
 
 /// Bingkai gambar laporan: header biru + isi + footer.
-Widget bingkaiLaporan({required String label, required String nama, required String sub, required List<Widget> isi}) =>
+Widget bingkaiLaporan(
+        {required String label, required String nama, required String sub, required List<Widget> isi, bool zh = false}) =>
     Container(
       width: 400,
       color: Colors.white,
@@ -120,7 +129,9 @@ Widget bingkaiLaporan({required String label, required String nama, required Str
           margin: const EdgeInsets.only(top: 12),
           color: const Color(0xFFF1F4F8),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          child: Text('Daily Report LKA · dibuat ${tglJamId(wibNow())} WIB', style: const TextStyle(color: lgMuted, fontSize: 10)),
+          child: Text(
+              zh ? 'Daily Report LKA · 生成于 ${tglJamId(wibNow())} WIB' : 'Daily Report LKA · dibuat ${tglJamId(wibNow())} WIB',
+              style: const TextStyle(color: lgMuted, fontSize: 10)),
         ),
       ]),
     );
@@ -179,16 +190,16 @@ Widget tabelLaporan(List<List<Object>> rows, {Map<int, TableColumnWidth>? lebar,
 }
 
 /// Daftar nama PC per kelompok (mis. per Trainer / area Sales). Kosong = "Tidak ada".
-Widget daftarNamaLaporan(Map<String, List<String>> grup, {String kolom = 'Trainer'}) {
+Widget daftarNamaLaporan(Map<String, List<String>> grup, {String kolom = 'Trainer', bool zh = false}) {
   if (grup.isEmpty) {
     return tabelLaporan([
-      ['Keterangan'],
-      [angkaLaporan('Tidak ada', lgHijau)],
+      [zh ? '说明' : 'Keterangan'],
+      [angkaLaporan(zh ? '无' : 'Tidak ada', lgHijau)],
     ]);
   }
   final kunci = grup.keys.toList()..sort();
   return tabelLaporan([
-    [kolom, 'Jml', 'Nama PC (toko)'],
+    [kolom, zh ? '人数' : 'Jml', zh ? 'PC 姓名（门店）' : 'Nama PC (toko)'],
     for (final k in kunci) [k, angkaLaporan('${grup[k]!.length}', lgMerah), grup[k]!.join('\n')],
   ], lebar: const {0: FlexColumnWidth(1.3), 1: FixedColumnWidth(34), 2: FlexColumnWidth(2.3)});
 }

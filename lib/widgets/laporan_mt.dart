@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../bahasa.dart';
 import '../data/lka.dart';
+import '../services/cache_data.dart';
 import '../utils.dart';
 import 'laporan_gambar.dart';
+import 'widgets.dart';
 
 /// Data laporan MT (rekap semua area per PIC Trainer) dari beranda cakupan semua area.
 class DataLaporanMt {
@@ -22,13 +25,28 @@ class DataLaporanMt {
     required this.perSales,
   });
 
-  /// Nama Sales -> nama Trainer (dari peringkat Sales).
-  String trainerDari(Map<String, dynamic> pc) {
+  static const tanpaTrainer = 'TANPA TRAINER';
+
+  /// Nama Sales -> nama Trainer (dari peringkat Sales). Dipakai untuk PC maupun toko (keduanya punya 'sales').
+  String trainerDari(Map<String, dynamic> x) {
     for (final s in perSales) {
-      if (s['sales'] != null && s['sales'] == pc['sales']) return '${s['trainer'] ?? 'TANPA TRAINER'}';
+      if (s['sales'] != null && s['sales'] == x['sales']) return '${s['trainer'] ?? tanpaTrainer}';
     }
-    return 'TANPA TRAINER';
+    return tanpaTrainer;
   }
+}
+
+/// Keaktifan laporan PC yang masuk kerja pada hari laporan:
+///   'aktif'  = kirim laporan harian, input penjualan, atau update stok;
+///   'kurang' = hanya menandai NOSELL;
+///   'tidak'  = tidak membuka aplikasi sama sekali (tanpa laporan, penjualan, stok, maupun NOSELL).
+String statusLapor(Map<String, dynamic> p) {
+  final kirim = p['laporan_pada'] != null ||
+      p['stok_hari'] == true ||
+      toNum(p['unit_hari']) + toNum(p['iot_hari']) > 0;
+  if (kirim) return 'aktif';
+  if (p['nosell_hari'] == true) return 'kurang';
+  return 'tidak';
 }
 
 class LaporanMtCard extends StatelessWidget {
@@ -38,21 +56,81 @@ class LaporanMtCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => KartuLaporanGambar(
         judul: bi('Laporan MT (semua area)', 'MT 报告（全部区域）'),
-        sub: bi('Gambar: rekap per Trainer, izin & nosell, PC 0/<5/<10 unit, produktivitas area, Reno 17',
-            '图片（印尼语，供团队分享）：各培训师汇总、请假与未销售、PC 0/<5/<10 台、区域生产率、Reno 17'),
+        sub: bi('Gambar: rekap per Trainer, laporan PC, NOSELL per area, PC 0/<5/<10 unit, produktivitas, MS Allbrand, Reno 17',
+            '图片：各培训师汇总、PC 报告、各区域未销售、PC 0/<5/<10 台、生产率、全品牌 MS、Reno 17'),
         icon: Icons.summarize,
-        halaman: (_) => LaporanGambarScreen(
-          judul: bi('Laporan MT', 'MT 报告'),
-          namaFile: 'LaporanMT_${ymd(data.tanggal)}.png',
-          teksBagikan: 'Laporan MT semua area · ${hariTglId(data.tanggal)}',
-          gambar: _GambarMt(d: data),
-        ),
+        halaman: (_) => _LaporanMtScreen(data: data),
       );
+}
+
+/// Layar laporan MT: memuat rekap MS Allbrand, lalu menampilkan gambar dalam bahasa Indonesia atau Mandarin.
+class _LaporanMtScreen extends StatefulWidget {
+  final DataLaporanMt data;
+  const _LaporanMtScreen({required this.data});
+
+  @override
+  State<_LaporanMtScreen> createState() => _LaporanMtScreenState();
+}
+
+class _LaporanMtScreenState extends State<_LaporanMtScreen> {
+  late bool _zh = pakaiZh;
+  List<Map<String, dynamic>>? _ms;
+  String? _msError;
+
+  @override
+  void initState() {
+    super.initState();
+    _muatMs();
+  }
+
+  Future<void> _muatMs() async {
+    try {
+      final r = asMap(await CacheData.rpc('ms_area', {'p_tanggal': ymd(widget.data.tanggal)}));
+      if (mounted) setState(() => _ms = asList(r['toko']));
+    } catch (e) {
+      if (mounted) setState(() => _msError = errMsg(e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = widget.data;
+    final siap = _ms != null || _msError != null;
+    return LaporanGambarScreen(
+      judul: bi('Laporan MT', 'MT 报告'),
+      namaFile: 'LaporanMT_${ymd(d.tanggal)}${_zh ? '_ZH' : ''}.png',
+      teksBagikan: _zh ? 'MT 报告 · 全部区域 · ${ymd(d.tanggal)}' : 'Laporan MT semua area · ${hariTglId(d.tanggal)}',
+      siap: siap,
+      aksi: [
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: SegmentedButton<bool>(
+            showSelectedIcon: false,
+            style: const ButtonStyle(visualDensity: VisualDensity.compact),
+            segments: const [
+              ButtonSegment(value: false, label: Text('ID')),
+              ButtonSegment(value: true, label: Text('中文')),
+            ],
+            selected: {_zh},
+            onSelectionChanged: (s) => setState(() => _zh = s.first),
+          ),
+        ),
+      ],
+      gambar: siap
+          ? _GambarMt(d: d, zh: _zh, ms: _ms ?? const [], msError: _msError)
+          : const SizedBox(width: 400, height: 300, child: Center(child: CircularProgressIndicator())),
+    );
+  }
 }
 
 class _GambarMt extends StatelessWidget {
   final DataLaporanMt d;
-  const _GambarMt({required this.d});
+  final bool zh;
+  final List<Map<String, dynamic>> ms;
+  final String? msError;
+  const _GambarMt({required this.d, required this.zh, required this.ms, this.msError});
+
+  String t(String id, String cn) => zh ? cn : id;
 
   @override
   Widget build(BuildContext context) {
@@ -62,120 +140,202 @@ class _GambarMt extends StatelessWidget {
     bool offday(Map<String, dynamic> p) => p['libur'] != null && !izin(p);
     bool closing(Map<String, dynamic> p) => masuk(p) && toNum(p['unit_hari']) + toNum(p['iot_hari']) > 0;
     bool nosell(Map<String, dynamic> p) => masuk(p) && p['nosell_hari'] == true;
+    bool aktif(Map<String, dynamic> p) => masuk(p) && statusLapor(p) == 'aktif';
+    bool kurang(Map<String, dynamic> p) => masuk(p) && statusLapor(p) == 'kurang';
+    bool tidakAktif(Map<String, dynamic> p) => masuk(p) && statusLapor(p) == 'tidak';
     num unit(Map<String, dynamic> p) => toNum(p['unit']);
+    String namaTr(String tr) => tr == DataLaporanMt.tanpaTrainer ? t('TANPA TRAINER', '无培训师') : tr;
+    String libur(String s) => zh ? (s == 'izin' ? '请假' : (s == 'sakit' ? '病假' : '休息')) : labelLibur(s);
 
     // Kelompok per Trainer
     final perTrainer = <String, List<Map<String, dynamic>>>{};
     for (final p in pcs) {
       perTrainer.putIfAbsent(d.trainerDari(p), () => []).add(p);
     }
-    final trainers = perTrainer.keys.toList()..sort((a, b) => a == 'TANPA TRAINER' ? 1 : (b == 'TANPA TRAINER' ? -1 : a.compareTo(b)));
+    int urutTr(String a, String b) =>
+        a == DataLaporanMt.tanpaTrainer ? 1 : (b == DataLaporanMt.tanpaTrainer ? -1 : a.compareTo(b));
+    final trainers = perTrainer.keys.toList()..sort(urutTr);
     int n(List<Map<String, dynamic>> l, bool Function(Map<String, dynamic>) f) => l.where(f).length;
 
-    Map<String, List<String>> namaPer(bool Function(Map<String, dynamic>) f, {bool status = false}) {
-      final g = <String, List<String>>{};
-      for (final t in trainers) {
-        for (final p in perTrainer[t]!.where(f)) {
-          g.putIfAbsent(t, () => []).add('${p['pc']} (${p['toko']})${status ? ' · ${labelLibur('${p['libur']}')}' : ''}');
-        }
+    final izinPer = <String, List<String>>{};
+    for (final tr in trainers) {
+      for (final p in perTrainer[tr]!.where(izin)) {
+        izinPer.putIfAbsent(namaTr(tr), () => []).add('${p['pc']} (${p['toko']}) · ${libur('${p['libur']}')}');
       }
-      return g;
     }
+
+    // NOSELL per area Sales (jumlah saja)
+    final perAreaSales = <String, List<Map<String, dynamic>>>{};
+    for (final p in pcs) {
+      perAreaSales.putIfAbsent('${p['area'] ?? '-'}\n${p['sales'] ?? '-'}', () => []).add(p);
+    }
+    final areaSales = perAreaSales.keys.toList()
+      ..sort((a, b) {
+        final c = n(perAreaSales[b]!, nosell).compareTo(n(perAreaSales[a]!, nosell));
+        return c != 0 ? c : a.compareTo(b);
+      });
 
     // Produktivitas per area
     final perArea = <String, List<Map<String, dynamic>>>{};
     for (final p in pcs) {
       perArea.putIfAbsent('${p['area'] ?? '-'}', () => []).add(p);
     }
-    final areas = perArea.keys.toList()
-      ..sort((a, b) {
-        final ua = perArea[a]!.fold<num>(0, (s, p) => s + unit(p)) / perArea[a]!.length;
-        final ub = perArea[b]!.fold<num>(0, (s, p) => s + unit(p)) / perArea[b]!.length;
-        return ub.compareTo(ua);
-      });
+    num rataUnit(List<Map<String, dynamic>> l) => l.isEmpty ? 0 : l.fold<num>(0, (s, p) => s + unit(p)) / l.length;
+    final areas = perArea.keys.toList()..sort((a, b) => rataUnit(perArea[b]!).compareTo(rataUnit(perArea[a]!)));
+
+    // MS Allbrand per Trainer (hari ini & todate)
+    num jumlahMap(dynamic m) => asMap(m).values.fold<num>(0, (s, v) => s + toNum(v));
+    final msTr = <String, List<Map<String, dynamic>>>{};
+    for (final x in ms) {
+      msTr.putIfAbsent(d.trainerDari(x), () => []).add(x);
+    }
+    final msTrainers = msTr.keys.toList()..sort(urutTr);
+    List<Object> barisMs(String label, List<Map<String, dynamic>> l) {
+      final oh = l.fold<num>(0, (s, x) => s + toNum(x['oppo_hari']));
+      final lh = l.fold<num>(0, (s, x) => s + jumlahMap(x['brand_hari']));
+      final ob = l.fold<num>(0, (s, x) => s + toNum(x['oppo_bulan']));
+      final lb = l.fold<num>(0, (s, x) => s + jumlahMap(x['brand_bulan']));
+      return [
+        label,
+        '${l.where((x) => x['terisi'] == true).length}/${l.length}',
+        angka(oh),
+        angka(lh),
+        angkaLaporan(oh + lh > 0 ? '${(oh / (oh + lh) * 100).toStringAsFixed(0)}%' : '-', lgInk),
+        angkaLaporan(ob + lb > 0 ? '${(ob / (ob + lb) * 100).toStringAsFixed(0)}%' : '-', lgInk),
+      ];
+    }
 
     final tot = pcs;
     final r = d.reno17;
+    final tanggal = zh ? DateFormat('yyyy年M月d日 EEEE', 'zh_CN').format(d.tanggal) : hariTglId(d.tanggal);
+    Widget catatan(String s) => Padding(
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
+          child: Text(s, style: const TextStyle(fontSize: 10, color: lgMuted)),
+        );
+
     return bingkaiLaporan(
-      label: 'LAPORAN MT · SEMUA AREA',
+      zh: zh,
+      label: t('LAPORAN MT · SEMUA AREA', 'MT 报告 · 全部区域'),
       nama: d.nama.toUpperCase(),
-      sub: '${hariTglId(d.tanggal)} · Timegone ${d.hk.timegoneText} · ${pcs.length} PC',
+      sub: '$tanggal · ${t('Timegone', '时间进度')} ${d.hk.timegoneText} · ${pcs.length} PC',
       isi: [
-        judulLaporan('1', 'REKAP PC PER PIC TRAINER (HARI INI)'),
+        judulLaporan('1', t('REKAP PC PER PIC TRAINER (HARI INI)', '各培训师 PC 汇总（今日）')),
         tabelLaporan([
-          ['Trainer', 'PC', 'Masuk', 'Offday', 'Izin', 'Closing', 'Nosell'],
-          for (final t in trainers)
+          [t('Trainer', '培训师'), 'PC', t('Masuk', '上班'), t('Offday', '休息'), t('Izin', '请假'), t('Closing', '成交'), t('Nosell', '未销售')],
+          for (final tr in trainers)
             [
-              t,
-              '${perTrainer[t]!.length}',
-              '${n(perTrainer[t]!, masuk)}',
-              '${n(perTrainer[t]!, offday)}',
-              '${n(perTrainer[t]!, izin)}',
-              angkaLaporan('${n(perTrainer[t]!, closing)}', lgHijau),
-              angkaLaporan('${n(perTrainer[t]!, nosell)}', n(perTrainer[t]!, nosell) > 0 ? lgMerah : lgInk),
+              namaTr(tr),
+              '${perTrainer[tr]!.length}',
+              '${n(perTrainer[tr]!, masuk)}',
+              '${n(perTrainer[tr]!, offday)}',
+              '${n(perTrainer[tr]!, izin)}',
+              angkaLaporan('${n(perTrainer[tr]!, closing)}', lgHijau),
+              angkaLaporan('${n(perTrainer[tr]!, nosell)}', n(perTrainer[tr]!, nosell) > 0 ? lgMerah : lgInk),
             ],
-          ['TOTAL', '${tot.length}', '${n(tot, masuk)}', '${n(tot, offday)}', '${n(tot, izin)}', '${n(tot, closing)}', '${n(tot, nosell)}'],
+          [t('TOTAL', '合计'), '${tot.length}', '${n(tot, masuk)}', '${n(tot, offday)}', '${n(tot, izin)}', '${n(tot, closing)}', '${n(tot, nosell)}'],
         ], lebar: const {0: FlexColumnWidth(2.2)}, totalTerakhir: true),
-        judulLaporan('2', 'PC IZIN / SAKIT HARI INI'),
-        daftarNamaLaporan(namaPer(izin, status: true)),
-        judulLaporan('3', 'PC NOSELL HARI INI'),
-        daftarNamaLaporan(namaPer(nosell)),
-        judulLaporan('4', 'KLASIFIKASI UNIT PC BULAN INI'),
+        judulLaporan('2', t('KEAKTIFAN LAPORAN PC PER TRAINER (HARI INI)', '各培训师 PC 报告活跃度（今日）')),
         tabelLaporan([
-          ['Trainer', 'PC 0 Unit', 'PC < 5 Unit', 'PC < 10 Unit'],
-          for (final t in trainers)
+          [t('Trainer', '培训师'), t('PC masuk', '上班 PC'), t('Aktif', '活跃'), t('Kurang aktif', '不够活跃'), t('Tidak aktif', '不活跃'), t('% Aktif', '活跃 %')],
+          for (final tr in trainers)
             [
-              t,
-              angkaLaporan('${n(perTrainer[t]!, (p) => unit(p) == 0)}', lgMerah),
-              angkaLaporan('${n(perTrainer[t]!, (p) => unit(p) > 0 && unit(p) < 5)}', lgMerah),
-              angkaLaporan('${n(perTrainer[t]!, (p) => unit(p) >= 5 && unit(p) < 10)}', lgInk),
+              namaTr(tr),
+              '${n(perTrainer[tr]!, masuk)}',
+              angkaLaporan('${n(perTrainer[tr]!, aktif)}', lgHijau),
+              angkaLaporan('${n(perTrainer[tr]!, kurang)}', n(perTrainer[tr]!, kurang) > 0 ? const Color(0xFFE65100) : lgInk),
+              angkaLaporan('${n(perTrainer[tr]!, tidakAktif)}', n(perTrainer[tr]!, tidakAktif) > 0 ? lgMerah : lgInk),
+              pctLaporan(n(perTrainer[tr]!, aktif), n(perTrainer[tr]!, masuk)),
             ],
           [
-            'TOTAL',
+            t('TOTAL', '合计'),
+            '${n(tot, masuk)}',
+            '${n(tot, aktif)}',
+            '${n(tot, kurang)}',
+            '${n(tot, tidakAktif)}',
+            pctLaporan(n(tot, aktif), n(tot, masuk)),
+          ],
+        ], lebar: const {0: FlexColumnWidth(2.2)}, totalTerakhir: true),
+        catatan(t(
+            'Aktif = kirim laporan / input penjualan / update stok. Kurang aktif = hanya isi NOSELL. '
+                'Tidak aktif = tidak membuka aplikasi sama sekali. PC offday / izin / sakit tidak dihitung.',
+            '活跃 = 提交报告 / 录入销售 / 更新库存。不够活跃 = 仅填写未销售。不活跃 = 完全未打开应用。休息 / 请假 / 病假的 PC 不计入。')),
+        judulLaporan('3', t('PC IZIN / SAKIT HARI INI', '今日请假 / 病假 PC')),
+        daftarNamaLaporan(izinPer, kolom: t('Trainer', '培训师'), zh: zh),
+        judulLaporan('4', t('PC NOSELL HARI INI PER AREA SALES', '各销售区域今日未销售 PC')),
+        tabelLaporan([
+          [t('Area · Sales', '区域 · 销售'), t('PC masuk', '上班 PC'), t('PC nosell', '未销售 PC')],
+          for (final a in areaSales)
+            [
+              a,
+              '${n(perAreaSales[a]!, masuk)}',
+              angkaLaporan('${n(perAreaSales[a]!, nosell)}', n(perAreaSales[a]!, nosell) > 0 ? lgMerah : lgHijau),
+            ],
+          [t('TOTAL', '合计'), '${n(tot, masuk)}', '${n(tot, nosell)}'],
+        ], lebar: const {0: FlexColumnWidth(2.2)}, totalTerakhir: true),
+        judulLaporan('5', t('KLASIFIKASI UNIT PC BULAN INI', '本月 PC 台数分类')),
+        tabelLaporan([
+          [t('Trainer', '培训师'), t('PC 0 Unit', '0 台 PC'), t('PC < 5 Unit', '< 5 台 PC'), t('PC < 10 Unit', '< 10 台 PC')],
+          for (final tr in trainers)
+            [
+              namaTr(tr),
+              angkaLaporan('${n(perTrainer[tr]!, (p) => unit(p) == 0)}', lgMerah),
+              angkaLaporan('${n(perTrainer[tr]!, (p) => unit(p) > 0 && unit(p) < 5)}', lgMerah),
+              angkaLaporan('${n(perTrainer[tr]!, (p) => unit(p) >= 5 && unit(p) < 10)}', lgInk),
+            ],
+          [
+            t('TOTAL', '合计'),
             '${n(tot, (p) => unit(p) == 0)}',
             '${n(tot, (p) => unit(p) > 0 && unit(p) < 5)}',
             '${n(tot, (p) => unit(p) >= 5 && unit(p) < 10)}',
           ],
         ], lebar: const {0: FlexColumnWidth(2.2)}, totalTerakhir: true),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(14, 4, 14, 0),
-          child: Text('< 5 unit = 1–4 unit; < 10 unit = 5–9 unit (unit All Type bulan ini).',
-              style: TextStyle(fontSize: 10, color: lgMuted)),
-        ),
-        judulLaporan('5', 'PRODUKTIVITAS AREA'),
+        catatan(t('< 5 unit = 1–4 unit; < 10 unit = 5–9 unit (unit All Type bulan ini).', '< 5 台 = 1–4 台；< 10 台 = 5–9 台（本月全机型台数）。')),
+        judulLaporan('6', t('PRODUKTIVITAS AREA', '区域生产率')),
         tabelLaporan([
-          ['Area', 'PC', 'Unit', 'Unit/PC', 'Closing hari ini'],
+          [t('Area', '区域'), 'PC', t('Unit', '台数'), t('Unit/PC', '台/PC'), t('Closing hari ini', '今日成交')],
           for (final a in areas)
             [
               a,
               '${perArea[a]!.length}',
               angka(perArea[a]!.fold<num>(0, (s, p) => s + unit(p))),
-              (perArea[a]!.fold<num>(0, (s, p) => s + unit(p)) / perArea[a]!.length).toStringAsFixed(1),
+              rataUnit(perArea[a]!).toStringAsFixed(1),
               '${n(perArea[a]!, closing)}/${n(perArea[a]!, masuk)}',
             ],
           [
-            'TOTAL',
+            t('TOTAL', '合计'),
             '${tot.length}',
             angka(tot.fold<num>(0, (s, p) => s + unit(p))),
-            tot.isEmpty ? '-' : (tot.fold<num>(0, (s, p) => s + unit(p)) / tot.length).toStringAsFixed(1),
+            tot.isEmpty ? '-' : rataUnit(tot).toStringAsFixed(1),
             '${n(tot, closing)}/${n(tot, masuk)}',
           ],
         ], lebar: const {0: FlexColumnWidth(1.8)}, totalTerakhir: true),
-        judulLaporan('6', 'PENCAPAIAN RENO 17 SERIES (BULAN INI)'),
+        judulLaporan('7', t('MS ALLBRAND PER TRAINER', '各培训师全品牌市场份额 (MS)')),
+        if (msError != null)
+          catatan(t('MS Allbrand gagal dimuat: $msError', '全品牌 MS 加载失败：$msError'))
+        else ...[
+          tabelLaporan([
+            [t('Trainer', '培训师'), t('Toko isi', '已填门店'), 'OPPO', t('Brand lain', '其他品牌'), t('MS hari ini', '今日 MS'), t('MS todate', '累计 MS')],
+            for (final tr in msTrainers) barisMs(namaTr(tr), msTr[tr]!),
+            barisMs(t('TOTAL', '合计'), ms),
+          ], lebar: const {0: FlexColumnWidth(2)}, totalTerakhir: true),
+          catatan(t('MS = unit HP OPPO ÷ (OPPO + semua brand lain). Toko isi = toko yang sudah input MS Allbrand hari ini.',
+              'MS = OPPO 手机台数 ÷（OPPO + 其他所有品牌）。已填门店 = 今日已填写全品牌数据的门店。')),
+        ],
+        judulLaporan('8', t('PENCAPAIAN RENO 17 SERIES (BULAN INI)', 'RENO 17 系列业绩（本月）')),
         tabelLaporan([
-          ['Trainer', 'Total PO', 'Pickup', 'PC ada PO', 'PC 0 PO', 'PC Closing', 'PC Nosell'],
-          for (final t in trainers)
+          [t('Trainer', '培训师'), 'Total PO', t('Pickup', '提货'), t('PC ada PO', '有 PO 的 PC'), t('PC 0 PO', 'PO 为 0 的 PC'), t('PC Closing', '已成交 PC'), t('PC Nosell', '未销售 PC')],
+          for (final tr in trainers)
             [
-              t,
-              angka(perTrainer[t]!.fold<num>(0, (s, p) => s + toNum(p['po']))),
-              angka(perTrainer[t]!.fold<num>(0, (s, p) => s + toNum(p['reno17']))),
-              angkaLaporan('${n(perTrainer[t]!, (p) => toNum(p['po']) > 0)}', lgHijau),
-              angkaLaporan('${n(perTrainer[t]!, (p) => toNum(p['po']) == 0)}', lgMerah),
-              angkaLaporan('${n(perTrainer[t]!, (p) => toNum(p['reno17']) > 0)}', lgHijau),
-              angkaLaporan('${n(perTrainer[t]!, (p) => toNum(p['reno17']) == 0)}', lgMerah),
+              namaTr(tr),
+              angka(perTrainer[tr]!.fold<num>(0, (s, p) => s + toNum(p['po']))),
+              angka(perTrainer[tr]!.fold<num>(0, (s, p) => s + toNum(p['reno17']))),
+              angkaLaporan('${n(perTrainer[tr]!, (p) => toNum(p['po']) > 0)}', lgHijau),
+              angkaLaporan('${n(perTrainer[tr]!, (p) => toNum(p['po']) == 0)}', lgMerah),
+              angkaLaporan('${n(perTrainer[tr]!, (p) => toNum(p['reno17']) > 0)}', lgHijau),
+              angkaLaporan('${n(perTrainer[tr]!, (p) => toNum(p['reno17']) == 0)}', lgMerah),
             ],
           [
-            'TOTAL',
+            t('TOTAL', '合计'),
             angka(toNum(r['po_bulan'])),
             angka(toNum(r['so_bulan'])),
             '${n(tot, (p) => toNum(p['po']) > 0)}',
@@ -184,11 +344,8 @@ class _GambarMt extends StatelessWidget {
             '${n(tot, (p) => toNum(p['reno17']) == 0)}',
           ],
         ], lebar: const {0: FlexColumnWidth(2.2)}, totalTerakhir: true),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(14, 4, 14, 0),
-          child: Text('Pickup = sell out Reno 17 Series. Closing/Nosell Reno 17 = PC yang sudah/belum menjual Reno 17 bulan ini.',
-              style: TextStyle(fontSize: 10, color: lgMuted)),
-        ),
+        catatan(t('Pickup = sell out Reno 17 Series. Closing/Nosell Reno 17 = PC yang sudah/belum menjual Reno 17 bulan ini.',
+            '提货 = Reno 17 系列零售。成交/未销售 = 本月已/未销售 Reno 17 的 PC。')),
       ],
     );
   }
