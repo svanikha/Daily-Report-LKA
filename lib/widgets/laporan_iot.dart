@@ -3,11 +3,13 @@ import 'package:intl/intl.dart';
 
 import '../bahasa.dart';
 import '../data/lka.dart';
+import '../services/cache_data.dart';
 import '../utils.dart';
 import 'laporan_gambar.dart';
-import 'laporan_mt.dart' show statusLapor;
+import 'widgets.dart';
 
-/// Laporan PIC IoT: susunan kategori sama dengan laporan MT, tetapi khusus penjualan IoT.
+/// Laporan PIC IoT: khusus penjualan IoT. PC closing IoT hari ini & todate, PC nosell IoT,
+/// kategori IoT terjual, dan Watch 5 Series, per area Trainer lalu per area Sales.
 class DataLaporanIot {
   final String nama;
   final DateTime tanggal;
@@ -46,8 +48,8 @@ class LaporanIotCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => KartuLaporanGambar(
         judul: bi('Laporan PIC IoT (semua area)', 'IoT 报告（全部区域）'),
-        sub: bi('Gambar khusus IoT: rekap per Trainer, keaktifan laporan, PC belum jual IoT per area, klasifikasi, produktivitas, pencapaian, top PC',
-            '仅 IoT 图片：各培训师汇总、报告活跃度、各区域未售 IoT 的 PC、分类、生产率、业绩、PC 排行'),
+        sub: bi('Gambar khusus IoT: PC closing & nosell IoT, kategori IoT terjual, Watch 5 Series · per area Trainer & Sales',
+            '仅 IoT 图片：IoT 成交与未销售 PC、IoT 售出类别、Watch 5 系列 · 按培训师及销售区域'),
         icon: Icons.watch,
         halaman: (_) => _LaporanIotScreen(data: data),
       );
@@ -63,14 +65,33 @@ class _LaporanIotScreen extends StatefulWidget {
 
 class _LaporanIotScreenState extends State<_LaporanIotScreen> {
   late bool _zh = pakaiZh;
+  Map<String, dynamic>? _x;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _muat();
+  }
+
+  Future<void> _muat() async {
+    try {
+      final r = asMap(await CacheData.rpc('laporan_iot', {'p_tanggal': ymd(widget.data.tanggal)}));
+      if (mounted) setState(() => _x = r);
+    } catch (e) {
+      if (mounted) setState(() => _error = errMsg(e));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final d = widget.data;
+    final siap = _x != null || _error != null;
     return LaporanGambarScreen(
       judul: bi('Laporan PIC IoT', 'IoT 报告'),
       namaFile: 'LaporanIoT_${ymd(d.tanggal)}${_zh ? '_ZH' : ''}.png',
       teksBagikan: _zh ? 'IoT 报告 · 全部区域 · ${ymd(d.tanggal)}' : 'Laporan IoT semua area · ${hariTglId(d.tanggal)}',
+      siap: siap,
       aksi: [
         Padding(
           padding: const EdgeInsets.only(right: 8),
@@ -86,7 +107,9 @@ class _LaporanIotScreenState extends State<_LaporanIotScreen> {
           ),
         ),
       ],
-      gambar: _GambarIot(d: d, zh: _zh),
+      gambar: siap
+          ? _GambarIot(d: d, zh: _zh, x: _x ?? const {}, error: _error)
+          : const SizedBox(width: 400, height: 300, child: Center(child: CircularProgressIndicator())),
     );
   }
 }
@@ -94,91 +117,122 @@ class _LaporanIotScreenState extends State<_LaporanIotScreen> {
 class _GambarIot extends StatelessWidget {
   final DataLaporanIot d;
   final bool zh;
-  const _GambarIot({required this.d, required this.zh});
+  final Map<String, dynamic> x;
+  final String? error;
+  const _GambarIot({required this.d, required this.zh, required this.x, this.error});
 
   String t(String id, String cn) => zh ? cn : id;
 
-  List<Object> _baris(String label, num capai, num target) {
-    final est = d.hk.estimasi(capai);
-    Color w(num a) => target <= 0 ? lgInk : (a / target * 100 >= d.hk.timegone ? lgHijau : lgMerah);
-    return [
-      label,
-      angka(capai),
-      target > 0 ? angka(target) : '-',
-      angkaLaporan(pctLaporan(capai, target), w(capai)),
-      angka(est.round()),
-      angkaLaporan(pctLaporan(est, target), target > 0 && est >= target ? lgHijau : (target > 0 ? lgMerah : lgInk)),
-    ];
-  }
-
   @override
   Widget build(BuildContext context) {
+    // Gabungkan data kategori IoT & Watch 5 per PC (dari laporan_iot) ke baris PC beranda.
+    final ext = <String, Map<String, dynamic>>{for (final e in asList(x['per_pc'])) '${e['pc_id']}': e};
+    Map<String, dynamic> e(Map<String, dynamic> p) => ext['${p['pc_id']}'] ?? const {};
     final pcs = d.pcs;
-    bool masuk(Map<String, dynamic> p) => p['libur'] == null;
-    bool izin(Map<String, dynamic> p) => p['libur'] == 'izin' || p['libur'] == 'sakit';
-    bool offday(Map<String, dynamic> p) => p['libur'] != null && !izin(p);
-    num iot(Map<String, dynamic> p) => toNum(p['iot']);
+
     num iotHari(Map<String, dynamic> p) => toNum(p['iot_hari']);
-    bool closingIot(Map<String, dynamic> p) => masuk(p) && iotHari(p) > 0;
-    bool belumIot(Map<String, dynamic> p) => masuk(p) && iotHari(p) == 0;
-    bool aktif(Map<String, dynamic> p) => masuk(p) && statusLapor(p) == 'aktif';
-    bool kurang(Map<String, dynamic> p) => masuk(p) && statusLapor(p) == 'kurang';
-    bool tidakAktif(Map<String, dynamic> p) => masuk(p) && statusLapor(p) == 'tidak';
-    String namaTr(String tr) => tr == DataLaporanIot.tanpaTrainer ? t('TANPA TRAINER', '无培训师') : tr;
-    String libur(String s) => zh ? (s == 'izin' ? '请假' : (s == 'sakit' ? '病假' : '休息')) : labelLibur(s);
+    num iotBulan(Map<String, dynamic> p) => toNum(p['iot']);
+    num w5Hari(Map<String, dynamic> p) => toNum(e(p)['watch5_hari']);
+    num w5Bulan(Map<String, dynamic> p) => toNum(e(p)['watch5_bulan']);
     int n(List<Map<String, dynamic>> l, bool Function(Map<String, dynamic>) f) => l.where(f).length;
     num jml(List<Map<String, dynamic>> l, num Function(Map<String, dynamic>) f) => l.fold<num>(0, (s, p) => s + f(p));
+    String namaTr(String tr) => tr == DataLaporanIot.tanpaTrainer ? t('TANPA TRAINER', '无培训师') : tr;
 
-    // Kelompok per Trainer
-    final perTrainer = <String, List<Map<String, dynamic>>>{};
+    // Kelompok per area Trainer & per area Sales
+    final perTr = <String, List<Map<String, dynamic>>>{};
+    final perSa = <String, List<Map<String, dynamic>>>{};
     for (final p in pcs) {
-      perTrainer.putIfAbsent(d.trainerDari(p), () => []).add(p);
+      perTr.putIfAbsent(d.trainerDari(p), () => []).add(p);
+      perSa.putIfAbsent('${p['area'] ?? '-'}\n${p['sales'] ?? '-'}', () => []).add(p);
     }
-    int urutTr(String a, String b) =>
-        a == DataLaporanIot.tanpaTrainer ? 1 : (b == DataLaporanIot.tanpaTrainer ? -1 : a.compareTo(b));
-    final trainers = perTrainer.keys.toList()..sort(urutTr);
+    final trainers = perTr.keys.toList()
+      ..sort((a, b) => a == DataLaporanIot.tanpaTrainer ? 1 : (b == DataLaporanIot.tanpaTrainer ? -1 : a.compareTo(b)));
+    final sales = perSa.keys.toList()..sort();
+    final grupTr = [for (final k in trainers) (namaTr(k), perTr[k]!)];
+    final grupSa = [for (final k in sales) (k, perSa[k]!)];
 
-    final izinPer = <String, List<String>>{};
-    for (final tr in trainers) {
-      for (final p in perTrainer[tr]!.where(izin)) {
-        izinPer.putIfAbsent(namaTr(tr), () => []).add('${p['pc']} (${p['toko']}) · ${libur('${p['libur']}')}');
+    // Kategori IoT (grup produk), urut dari todate terbanyak
+    num kat(Map<String, dynamic> p, String g, String kunci) => toNum(asMap(e(p)[kunci])[g]);
+    final totKat = <String, num>{};
+    for (final p in pcs) {
+      asMap(e(p)['grup_bulan']).forEach((g, v) => totKat[g] = (totKat[g] ?? 0) + toNum(v));
+    }
+    final kategori = totKat.keys.where((g) => totKat[g]! > 0).toList()..sort((a, b) => totKat[b]!.compareTo(totKat[a]!));
+
+    // 1 & 2: closing / nosell IoT hari ini & todate
+    Widget tabelClosing(String kolom, List<(String, List<Map<String, dynamic>>)> grup) {
+      List<Object> baris(String label, List<Map<String, dynamic>> l, {bool total = false}) {
+        Object c(String s, Color w) => total ? s : angkaLaporan(s, w);
+        final ch = n(l, (p) => iotHari(p) > 0), cb = n(l, (p) => iotBulan(p) > 0);
+        return [
+          label,
+          '${l.length}',
+          c('$ch', lgHijau),
+          c('${l.length - ch}', l.length - ch > 0 ? lgMerah : lgInk),
+          c('$cb', lgHijau),
+          c('${l.length - cb}', l.length - cb > 0 ? lgMerah : lgInk),
+          angka(jml(l, iotHari)),
+          angka(jml(l, iotBulan)),
+        ];
       }
+
+      return tabelLaporan([
+        [kolom, 'PC', t('Closing\nhari ini', '今日\n成交'), t('Nosell\nhari ini', '今日\n未销售'), t('Closing\ntodate', '累计\n成交'),
+          t('Nosell\ntodate', '累计\n未销售'), t('Unit\nhari ini', '今日\n台数'), t('Unit\ntodate', '累计\n台数')],
+        for (final g in grup) baris(g.$1, g.$2),
+        baris(t('TOTAL', '合计'), pcs, total: true),
+      ], lebar: const {0: FlexColumnWidth(2.2)}, totalTerakhir: true);
     }
 
-    // PC belum jual IoT hari ini per area Sales (jumlah saja)
-    final perAreaSales = <String, List<Map<String, dynamic>>>{};
-    for (final p in pcs) {
-      perAreaSales.putIfAbsent('${p['area'] ?? '-'}\n${p['sales'] ?? '-'}', () => []).add(p);
+    // 3 & 4: kategori IoT terjual — sel = todate (hari ini)
+    Widget tabelKategori(String kolom, List<(String, List<Map<String, dynamic>>)> grup) {
+      String sel(List<Map<String, dynamic>> l, String g) {
+        final b = jml(l, (p) => kat(p, g, 'grup_bulan')), h = jml(l, (p) => kat(p, g, 'grup_hari'));
+        if (b == 0) return '-';
+        return h > 0 ? '${angka(b)} (+${angka(h)})' : angka(b);
+      }
+
+      return tabelLaporan([
+        [kolom, for (final g in kategori) g, t('Total', '合计')],
+        for (final gr in grup) [gr.$1, for (final g in kategori) sel(gr.$2, g), angkaLaporan(angka(jml(gr.$2, iotBulan)), lgHijau)],
+        [t('TOTAL', '合计'), for (final g in kategori) sel(pcs, g), angka(jml(pcs, iotBulan))],
+      ], lebar: const {0: FlexColumnWidth(2.2)}, totalTerakhir: true);
     }
-    final areaSales = perAreaSales.keys.toList()
-      ..sort((a, b) {
-        final c = n(perAreaSales[b]!, belumIot).compareTo(n(perAreaSales[a]!, belumIot));
-        return c != 0 ? c : a.compareTo(b);
-      });
 
-    // Produktivitas IoT per area
-    final perArea = <String, List<Map<String, dynamic>>>{};
-    for (final p in pcs) {
-      perArea.putIfAbsent('${p['area'] ?? '-'}', () => []).add(p);
+    // 5 & 6: Watch 5 Series
+    Widget tabelWatch(String kolom, List<(String, List<Map<String, dynamic>>)> grup) {
+      List<Object> baris(String label, List<Map<String, dynamic>> l, {bool total = false}) {
+        final cb = n(l, (p) => w5Bulan(p) > 0);
+        Object c(String s, Color w) => total ? s : angkaLaporan(s, w);
+        return [
+          label,
+          angka(jml(l, w5Hari)),
+          c(angka(jml(l, w5Bulan)), lgHijau),
+          c('${n(l, (p) => w5Hari(p) > 0)}', lgHijau),
+          c('$cb', lgHijau),
+          c('${l.length - cb}', l.length - cb > 0 ? lgMerah : lgInk),
+        ];
+      }
+
+      return tabelLaporan([
+        [kolom, t('Unit\nhari ini', '今日\n台数'), t('Unit\ntodate', '累计\n台数'), t('PC closing\nhari ini', '今日成交\nPC'),
+          t('PC closing\ntodate', '累计成交\nPC'), t('PC 0\nWatch 5', 'Watch 5\n为 0 的 PC')],
+        for (final g in grup) baris(g.$1, g.$2),
+        baris(t('TOTAL', '合计'), pcs, total: true),
+      ], lebar: const {0: FlexColumnWidth(2.2)}, totalTerakhir: true);
     }
-    num rataIot(List<Map<String, dynamic>> l) => l.isEmpty ? 0 : jml(l, iot) / l.length;
-    final areas = perArea.keys.toList()..sort((a, b) => rataIot(perArea[b]!).compareTo(rataIot(perArea[a]!)));
 
-    // Pencapaian
-    final trainerCapai = [...d.perTrainer]..sort((a, b) => '${a['trainer']}'.compareTo('${b['trainer']}'));
-    final sales = [...d.perSales]..sort((a, b) {
-        num pc(Map<String, dynamic> x) => toNum(x['target_iot']) > 0 ? toNum(x['iot']) / toNum(x['target_iot']) : -1;
-        return pc(b).compareTo(pc(a));
-      });
-    final top = [...pcs.where((p) => iot(p) > 0)]..sort((a, b) => iot(b).compareTo(iot(a)));
-
-    final tot = pcs;
+    final w5Produk = asList(x['watch5_produk']);
     final tanggal = zh ? DateFormat('yyyy年M月d日 EEEE', 'zh_CN').format(d.tanggal) : hariTglId(d.tanggal);
     Widget catatan(String s) => Padding(
           padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
           child: Text(s, style: const TextStyle(fontSize: 10, color: lgMuted)),
         );
-    final hdrCapai = [t('Capai', '完成'), t('Target', '目标'), '%', t('Estimasi', '预估'), t('% Est', '预估 %')];
+    final ketClosing = catatan(t(
+        'Closing = PC yang sudah menjual IoT (hari ini / sejak tanggal 1). Nosell = PC yang belum menjual IoT.',
+        '成交 = 已售出 IoT 的 PC（今日 / 自 1 日起）。未销售 = 尚未售出 IoT 的 PC。'));
+    final ketKategori = catatan(t('Angka = unit todate, (+n) = terjual hari ini. Kategori = grup produk IoT.',
+        '数字 = 累计台数，(+n) = 今日售出。类别 = IoT 产品组。'));
 
     return bingkaiLaporan(
       zh: zh,
@@ -186,127 +240,38 @@ class _GambarIot extends StatelessWidget {
       nama: d.nama.toUpperCase(),
       sub: '$tanggal · ${t('Timegone', '时间进度')} ${d.hk.timegoneText} · ${pcs.length} PC',
       isi: [
-        judulLaporan('1', t('REKAP PC IOT PER PIC TRAINER (HARI INI)', '各培训师 PC IoT 汇总（今日）')),
-        tabelLaporan([
-          [t('Trainer', '培训师'), 'PC', t('Masuk', '上班'), t('Offday', '休息'), t('Izin', '请假'), t('Jual IoT', '售出 IoT'), t('Belum IoT', '未售 IoT'), t('Unit IoT', 'IoT 台数')],
-          for (final tr in trainers)
-            [
-              namaTr(tr),
-              '${perTrainer[tr]!.length}',
-              '${n(perTrainer[tr]!, masuk)}',
-              '${n(perTrainer[tr]!, offday)}',
-              '${n(perTrainer[tr]!, izin)}',
-              angkaLaporan('${n(perTrainer[tr]!, closingIot)}', lgHijau),
-              angkaLaporan('${n(perTrainer[tr]!, belumIot)}', n(perTrainer[tr]!, belumIot) > 0 ? lgMerah : lgInk),
-              angka(jml(perTrainer[tr]!, iotHari)),
-            ],
-          [
-            t('TOTAL', '合计'),
-            '${tot.length}',
-            '${n(tot, masuk)}',
-            '${n(tot, offday)}',
-            '${n(tot, izin)}',
-            '${n(tot, closingIot)}',
-            '${n(tot, belumIot)}',
-            angka(jml(tot, iotHari)),
+        judulLaporan('1', t('PC CLOSING & NOSELL IOT PER AREA TRAINER', '各培训师区域 IoT 成交与未销售 PC')),
+        tabelClosing(t('Trainer', '培训师'), grupTr),
+        judulLaporan('2', t('PC CLOSING & NOSELL IOT PER AREA SALES', '各销售区域 IoT 成交与未销售 PC')),
+        tabelClosing(t('Area · Sales', '区域 · 销售'), grupSa),
+        ketClosing,
+        if (error != null)
+          catatan(t('Data kategori IoT & Watch 5 gagal dimuat: $error', 'IoT 类别与 Watch 5 数据加载失败：$error'))
+        else ...[
+          judulLaporan('3', t('KATEGORI IOT TERJUAL PER AREA TRAINER', '各培训师区域 IoT 售出类别')),
+          if (kategori.isEmpty) catatan(t('Belum ada IoT terjual bulan ini.', '本月尚无 IoT 售出。')) else tabelKategori(t('Trainer', '培训师'), grupTr),
+          judulLaporan('4', t('KATEGORI IOT TERJUAL PER AREA SALES', '各销售区域 IoT 售出类别')),
+          if (kategori.isNotEmpty) ...[tabelKategori(t('Area · Sales', '区域 · 销售'), grupSa), ketKategori],
+          judulLaporan('5', t('PENCAPAIAN WATCH 5 SERIES PER AREA TRAINER', '各培训师区域 Watch 5 系列业绩')),
+          tabelWatch(t('Trainer', '培训师'), grupTr),
+          judulLaporan('6', t('PENCAPAIAN WATCH 5 SERIES PER AREA SALES', '各销售区域 Watch 5 系列业绩')),
+          tabelWatch(t('Area · Sales', '区域 · 销售'), grupSa),
+          if (w5Produk.isEmpty)
+            catatan(t('Produk Watch 5 Series belum ada penjualan / belum ditambahkan. Produk dengan nama "Watch 5" otomatis terhitung.',
+                'Watch 5 系列产品尚无销售 / 尚未添加。名称含 "Watch 5" 的产品会自动计入。'))
+          else ...[
+            judulLaporan('6.1', t('WATCH 5 SERIES PER PRODUK', 'Watch 5 系列各产品')),
+            tabelLaporan([
+              [t('Produk', '产品'), t('Hari ini', '今日'), t('Todate', '累计')],
+              for (final w in w5Produk) ['${w['produk']}', angka(toNum(w['hari'])), angkaLaporan(angka(toNum(w['bulan'])), lgHijau)],
+              [
+                t('TOTAL', '合计'),
+                angka(w5Produk.fold<num>(0, (s, w) => s + toNum(w['hari']))),
+                angka(w5Produk.fold<num>(0, (s, w) => s + toNum(w['bulan']))),
+              ],
+            ], lebar: const {0: FlexColumnWidth(2.6)}, totalTerakhir: true),
           ],
-        ], lebar: const {0: FlexColumnWidth(2.2)}, totalTerakhir: true),
-        catatan(t('Jual IoT = PC masuk yang menjual IoT hari ini. Belum IoT = PC masuk yang belum menjual IoT hari ini.',
-            '售出 IoT = 今日上班并售出 IoT 的 PC。未售 IoT = 今日上班但尚未售出 IoT 的 PC。')),
-        judulLaporan('2', t('KEAKTIFAN LAPORAN PC PER TRAINER (HARI INI)', '各培训师 PC 报告活跃度（今日）')),
-        tabelLaporan([
-          [t('Trainer', '培训师'), t('PC masuk', '上班 PC'), t('Aktif', '活跃'), t('Kurang aktif', '不够活跃'), t('Tidak aktif', '不活跃'), t('% Aktif', '活跃 %')],
-          for (final tr in trainers)
-            [
-              namaTr(tr),
-              '${n(perTrainer[tr]!, masuk)}',
-              angkaLaporan('${n(perTrainer[tr]!, aktif)}', lgHijau),
-              angkaLaporan('${n(perTrainer[tr]!, kurang)}', n(perTrainer[tr]!, kurang) > 0 ? const Color(0xFFE65100) : lgInk),
-              angkaLaporan('${n(perTrainer[tr]!, tidakAktif)}', n(perTrainer[tr]!, tidakAktif) > 0 ? lgMerah : lgInk),
-              pctLaporan(n(perTrainer[tr]!, aktif), n(perTrainer[tr]!, masuk)),
-            ],
-          [t('TOTAL', '合计'), '${n(tot, masuk)}', '${n(tot, aktif)}', '${n(tot, kurang)}', '${n(tot, tidakAktif)}', pctLaporan(n(tot, aktif), n(tot, masuk))],
-        ], lebar: const {0: FlexColumnWidth(2.2)}, totalTerakhir: true),
-        catatan(t(
-            'Aktif = kirim laporan / input penjualan / update stok. Kurang aktif = hanya isi NOSELL. '
-                'Tidak aktif = tidak membuka aplikasi sama sekali. PC offday / izin / sakit tidak dihitung.',
-            '活跃 = 提交报告 / 录入销售 / 更新库存。不够活跃 = 仅填写未销售。不活跃 = 完全未打开应用。休息 / 请假 / 病假的 PC 不计入。')),
-        judulLaporan('3', t('PC IZIN / SAKIT HARI INI', '今日请假 / 病假 PC')),
-        daftarNamaLaporan(izinPer, kolom: t('Trainer', '培训师'), zh: zh),
-        judulLaporan('4', t('PC BELUM JUAL IOT HARI INI PER AREA SALES', '各销售区域今日未售 IoT 的 PC')),
-        tabelLaporan([
-          [t('Area · Sales', '区域 · 销售'), t('PC masuk', '上班 PC'), t('Jual IoT', '售出 IoT'), t('Belum IoT', '未售 IoT')],
-          for (final a in areaSales)
-            [
-              a,
-              '${n(perAreaSales[a]!, masuk)}',
-              angkaLaporan('${n(perAreaSales[a]!, closingIot)}', lgHijau),
-              angkaLaporan('${n(perAreaSales[a]!, belumIot)}', n(perAreaSales[a]!, belumIot) > 0 ? lgMerah : lgHijau),
-            ],
-          [t('TOTAL', '合计'), '${n(tot, masuk)}', '${n(tot, closingIot)}', '${n(tot, belumIot)}'],
-        ], lebar: const {0: FlexColumnWidth(2.2)}, totalTerakhir: true),
-        judulLaporan('5', t('KLASIFIKASI IOT PC BULAN INI', '本月 PC IoT 台数分类')),
-        tabelLaporan([
-          [t('Trainer', '培训师'), t('PC 0 IoT', '0 台 PC'), t('PC < 3 IoT', '< 3 台 PC'), t('PC < 5 IoT', '< 5 台 PC'), t('PC ≥ 5 IoT', '≥ 5 台 PC')],
-          for (final tr in trainers)
-            [
-              namaTr(tr),
-              angkaLaporan('${n(perTrainer[tr]!, (p) => iot(p) == 0)}', lgMerah),
-              angkaLaporan('${n(perTrainer[tr]!, (p) => iot(p) > 0 && iot(p) < 3)}', lgMerah),
-              angkaLaporan('${n(perTrainer[tr]!, (p) => iot(p) >= 3 && iot(p) < 5)}', lgInk),
-              angkaLaporan('${n(perTrainer[tr]!, (p) => iot(p) >= 5)}', lgHijau),
-            ],
-          [
-            t('TOTAL', '合计'),
-            '${n(tot, (p) => iot(p) == 0)}',
-            '${n(tot, (p) => iot(p) > 0 && iot(p) < 3)}',
-            '${n(tot, (p) => iot(p) >= 3 && iot(p) < 5)}',
-            '${n(tot, (p) => iot(p) >= 5)}',
-          ],
-        ], lebar: const {0: FlexColumnWidth(2.2)}, totalTerakhir: true),
-        catatan(t('< 3 IoT = 1–2 unit; < 5 IoT = 3–4 unit (unit IoT bulan ini).', '< 3 台 = 1–2 台；< 5 台 = 3–4 台（本月 IoT 台数）。')),
-        judulLaporan('6', t('PRODUKTIVITAS IOT AREA', '区域 IoT 生产率')),
-        tabelLaporan([
-          [t('Area', '区域'), 'PC', t('IoT', 'IoT'), t('IoT/PC', 'IoT/PC'), t('Jual IoT hari ini', '今日售出 IoT')],
-          for (final a in areas)
-            [
-              a,
-              '${perArea[a]!.length}',
-              angka(jml(perArea[a]!, iot)),
-              rataIot(perArea[a]!).toStringAsFixed(1),
-              '${n(perArea[a]!, closingIot)}/${n(perArea[a]!, masuk)}',
-            ],
-          [
-            t('TOTAL', '合计'),
-            '${tot.length}',
-            angka(jml(tot, iot)),
-            tot.isEmpty ? '-' : rataIot(tot).toStringAsFixed(1),
-            '${n(tot, closingIot)}/${n(tot, masuk)}',
-          ],
-        ], lebar: const {0: FlexColumnWidth(1.8)}, totalTerakhir: true),
-        judulLaporan('7', t('PENCAPAIAN & ESTIMASI IOT PER TRAINER (BULAN INI)', '各培训师 IoT 业绩与预估（本月）')),
-        tabelLaporan([
-          [t('Trainer', '培训师'), ...hdrCapai],
-          for (final x in trainerCapai) _baris('${x['trainer'] ?? '-'}', toNum(x['iot']), toNum(x['target_iot'])),
-          _baris(t('TOTAL', '合计'), toNum(d.bulan['iot']), toNum(d.target['iot'])),
-        ], lebar: const {0: FlexColumnWidth(2)}, totalTerakhir: true),
-        judulLaporan('7.1', t('PENCAPAIAN IOT PER AREA SALES', '各销售区域 IoT 业绩')),
-        tabelLaporan([
-          [t('Area · Sales', '区域 · 销售'), ...hdrCapai],
-          for (final s in sales) _baris('${s['area'] ?? '-'}\n${s['sales'] ?? '-'}', toNum(s['iot']), toNum(s['target_iot'])),
-        ], lebar: const {0: FlexColumnWidth(2)}),
-        judulLaporan('8', t('TOP 10 PC IOT BULAN INI', '本月 IoT 前 10 名 PC')),
-        tabelLaporan([
-          ['#', t('PC (toko)', 'PC（门店）'), 'IoT', t('Target', '目标'), '%'],
-          for (var i = 0; i < top.length && i < 10; i++)
-            [
-              '${i + 1}',
-              '${top[i]['pc']}\n${top[i]['toko']}',
-              angkaLaporan(angka(iot(top[i])), lgHijau),
-              toNum(top[i]['target_iot']) > 0 ? angka(toNum(top[i]['target_iot'])) : '-',
-              pctLaporan(iot(top[i]), toNum(top[i]['target_iot'])),
-            ],
-        ], lebar: const {0: FixedColumnWidth(28), 1: FlexColumnWidth(2.6)}),
+        ],
       ],
     );
   }
