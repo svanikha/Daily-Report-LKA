@@ -367,33 +367,33 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
         onTap: _bukaTrainer,
       );
       out.addAll([
-        // 1. Laporan gambar
-        if (_level == 'mt')
-          if (me.isPicIot)
-            LaporanIotCard(
-              data: DataLaporanIot(
-                nama: me.nama,
-                tanggal: _tanggal,
-                hk: hk,
-                bulan: asMap(_b['bulan']),
-                target: asMap(_b['target']),
-                pcs: pcs,
-                perSales: perSales,
-                perTrainer: asList(_b['per_trainer']),
-              ),
-            )
-          else
-            LaporanMtCard(
-              data: DataLaporanMt(
-                nama: me.nama,
-                tanggal: _tanggal,
-                hk: hk,
-                reno17: asMap(_b['reno17']),
-                pcs: pcs,
-                perSales: perSales,
-              ),
+        // 1. Laporan gambar: hanya pemilik laporan (Trainer / PIC IoT / MT) dan MT.
+        //    RGM, Asisten RGM, dan Manajer LKA tidak melihat laporan gambar.
+        if (_level == 'mt' && (me.isPicIot || me.isMtUtama))
+          LaporanIotCard(
+            data: DataLaporanIot(
+              nama: me.nama,
+              tanggal: _tanggal,
+              hk: hk,
+              bulan: asMap(_b['bulan']),
+              target: asMap(_b['target']),
+              pcs: pcs,
+              perSales: perSales,
+              perTrainer: asList(_b['per_trainer']),
             ),
-        if (_level == 'trainer')
+          ),
+        if (_level == 'mt' && me.isMtUtama)
+          LaporanMtCard(
+            data: DataLaporanMt(
+              nama: me.nama,
+              tanggal: _tanggal,
+              hk: hk,
+              reno17: asMap(_b['reno17']),
+              pcs: pcs,
+              perSales: perSales,
+            ),
+          ),
+        if (_level == 'trainer' && (me.isTrainer || me.isMtUtama))
           LaporanTrainerCard(
             data: DataLaporanTrainer(
               nama: _trainer != null ? '${_trainer!['trainer']}' : me.nama,

@@ -37,6 +37,8 @@ class Profile {
   /// MT dan RGM (RGM: di atas Manajer LKA, akses setara MT).
   bool get isMt => role == 'mt' || role == 'rgm' || role == 'asrgm';
   bool get isRgm => role == 'rgm';
+  /// Hanya akun MT (tanpa RGM / Asisten RGM): satu-satunya yang bisa melihat laporan gambar orang lain.
+  bool get isMtUtama => role == 'mt';
 
   /// PIC IoT: melihat semua area (fokus pencapaian IoT), tanpa mengubah data.
   bool get isPicIot => role == 'pic_iot';
