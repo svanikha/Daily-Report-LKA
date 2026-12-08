@@ -57,7 +57,8 @@ class TargetWeeklyCard extends StatelessWidget {
           ]),
           const SizedBox(height: 8),
           if (target == null)
-            const Text('Target minggu ini menyusul. Unit tetap dihitung.', style: TextStyle(fontSize: 12))
+            const Text('Target minggu ini belum keluar. Unit tetap dihitung, bonus weekly menunggu target.',
+                style: TextStyle(fontSize: 12))
           else ...[
             Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
               Text('${angka(unit)}', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: c)),
@@ -86,10 +87,10 @@ class TargetWeeklyCard extends StatelessWidget {
           if (tier.isNotEmpty)
             Text(
               capai
-                  ? 'Bonus weekly saat ini ${rupiahSingkat(bonusNow)}'
+                  ? 'Target tercapai · bonus weekly saat ini ${rupiahSingkat(bonusNow)}'
                   : (target == null
-                      ? 'Bonus weekly mengikuti tier unit setelah target keluar'
-                      : 'Capai target untuk bonus weekly ${rupiahSingkat(bonusTarget)}'),
+                      ? 'Bonus weekly hanya didapat jika target minggu ini tercapai'
+                      : 'Tier unit saja belum cukup: capai target ${angka(target)} unit untuk bonus weekly ${rupiahSingkat(bonusTarget)}'),
               style: TextStyle(fontSize: 11.5, color: capai ? Colors.green.shade700 : null, fontWeight: FontWeight.w600),
             ),
           const SizedBox(height: 8),
