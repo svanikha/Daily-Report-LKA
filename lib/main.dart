@@ -48,10 +48,6 @@ class DailyReportApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      builder: (context, child) {
-        muatLatarReno(context);
-        return child ?? const SizedBox.shrink();
-      },
       home: const SessionGate(),
       ),
       ),

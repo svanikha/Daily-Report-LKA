@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../theme.dart';
 import '../bahasa.dart';
 
 String errMsg(Object e) {
@@ -44,19 +45,19 @@ Future<bool> confirmDialog(BuildContext context, String title, String message, {
 }
 
 Color pctColor(double p) {
-  if (p >= 100) return Colors.green.shade700;
+  if (p >= 100) return warnaNaik;
   if (p >= 70) return Colors.orange.shade800;
-  return Colors.red.shade700;
+  return warnaKurang;
 }
 
 Color statusColor(String? s) {
   switch (s) {
     case 'Asking':
-      return Colors.blue.shade700;
+      return burgundy;
     case 'Probing':
       return Colors.orange.shade800;
     case 'Closing':
-      return Colors.green.shade700;
+      return warnaNaik;
     default:
       return Colors.grey.shade700;
   }
@@ -175,7 +176,7 @@ class ProgressTile extends StatelessWidget {
             value: hasTarget ? (p / 100).clamp(0.0, 1.0) : 0,
             minHeight: 6,
             color: hasTarget ? pctColor(p) : Colors.grey,
-            backgroundColor: Colors.grey.shade200,
+            backgroundColor: alasBatang,
           ),
         ),
         const SizedBox(height: 2),

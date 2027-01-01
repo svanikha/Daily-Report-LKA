@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../theme.dart';
 import '../../services/akun.dart';
 import '../../services/presence_service.dart';
 import '../../services/session.dart';
@@ -273,7 +274,7 @@ class _AkunPcScreenState extends State<AkunPcScreen> {
                 if (me.isMt || me.isTrainer)
                   PopupMenuItem(
                       value: 'permanen',
-                      child: Text('Hapus permanen', style: TextStyle(color: Colors.red.shade700))),
+                      child: Text('Hapus permanen', style: TextStyle(color: warnaKurang))),
               ],
             ),
             ]),

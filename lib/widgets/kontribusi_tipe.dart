@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
 import '../services/cache_data.dart';
 import '../data/lka.dart';
 import '../services/session.dart';
@@ -30,7 +31,7 @@ int urutanGrup(String g) => switch (g) {
 
 const _warnaGrup = {
   'A Series': Color(0xFF2E7D32),
-  'Reno Series': Color(0xFF1565C0),
+  'Reno Series': burgundy,
   'Find Series': Color(0xFF6A1B9A),
 };
 
@@ -211,7 +212,7 @@ class _KontribusiTipeState extends State<KontribusiTipe> {
           if (hari > 0)
             Padding(
               padding: const EdgeInsets.only(right: 6),
-              child: Text('+${angka(hari)} hari ini', style: TextStyle(fontSize: 11, color: Colors.green.shade700)),
+              child: Text('+${angka(hari)} hari ini', style: TextStyle(fontSize: 11, color: warnaNaik)),
             ),
           Text(angka(unit), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
           SizedBox(
@@ -226,7 +227,7 @@ class _KontribusiTipeState extends State<KontribusiTipe> {
             value: total > 0 ? (unit / total).toDouble() : 0,
             minHeight: 4,
             color: c,
-            backgroundColor: Colors.grey.shade200,
+            backgroundColor: alasBatang,
           ),
         ),
         if (varian.isNotEmpty)

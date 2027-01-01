@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../theme.dart';
 import '../../data/lka.dart';
 import '../../services/session.dart';
 import '../../utils.dart';
@@ -403,7 +404,7 @@ class _MsAllbrandScreenState extends State<MsAllbrandScreen> {
                       onPressed: _saving ? null : _hapus,
                       icon: const Icon(Icons.delete_outline),
                       label: Text('Hapus isian tgl ${_tgl.day} (jika salah)'),
-                      style: OutlinedButton.styleFrom(foregroundColor: Colors.red.shade700, minimumSize: const Size.fromHeight(44)),
+                      style: OutlinedButton.styleFrom(foregroundColor: warnaKurang, minimumSize: const Size.fromHeight(44)),
                     ),
                 ]),
     );
@@ -494,13 +495,13 @@ class _MsAllbrandScreenState extends State<MsAllbrandScreen> {
     final s = Theme.of(context).textTheme.bodySmall;
     if (_saving) return Text('Menyimpan…', style: s);
     if (_saveError != null) {
-      return Text('Gagal menyimpan: $_saveError', style: s?.copyWith(color: Colors.red.shade700));
+      return Text('Gagal menyimpan: $_saveError', style: s?.copyWith(color: warnaKurang));
     }
     if (_dirty) return Text('Perubahan belum tersimpan…', style: s);
     final w = _terisi[_key];
     if (w != null) {
       return Text('Tgl ${_tgl.day} tersimpan · terakhir ${tglPendek(w)} ${jamMenit(w)} WIB',
-          style: s?.copyWith(color: Colors.green.shade700));
+          style: s?.copyWith(color: warnaNaik));
     }
     if (_terisi.containsKey(_key)) return Text('Tgl ${_tgl.day} sudah diisi', style: s);
     return Text('Tgl ${_tgl.day} belum diisi', style: s);

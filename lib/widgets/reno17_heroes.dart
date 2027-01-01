@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
 import '../bahasa.dart';
 import '../services/cache_data.dart';
 import '../services/session.dart';
@@ -162,7 +163,7 @@ class _Reno17HeroesCardState extends State<Reno17HeroesCard> {
                       ),
                       if (_hadiah(i + 1, hadiah) != null)
                         Text(rupiahSingkat(_hadiah(i + 1, hadiah)!),
-                            style: TextStyle(fontSize: 11, color: Colors.green.shade700, fontWeight: FontWeight.w600)),
+                            style: TextStyle(fontSize: 11, color: warnaNaik, fontWeight: FontWeight.w600)),
                     ]),
                   ]),
                 ),

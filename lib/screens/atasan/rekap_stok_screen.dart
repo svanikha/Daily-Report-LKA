@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../theme.dart';
 import '../../services/session.dart';
 import '../../utils.dart';
 import '../../widgets/kontribusi_tipe.dart';
@@ -77,9 +78,9 @@ class _RekapStokScreenState extends State<RekapStokScreen> {
   Color _dosWarna(_Baris b) {
     final d = _dos(b);
     if (d == null) return b.stok > 0 ? Colors.orange.shade800 : Colors.grey;
-    if (d < 7) return Colors.red.shade700;
+    if (d < 7) return warnaKurang;
     if (d > 45) return Colors.orange.shade800;
-    return Colors.green.shade700;
+    return warnaNaik;
   }
 
   /// Baris per series dari rows (gabungan beberapa area).

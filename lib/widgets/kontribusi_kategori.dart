@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
 import '../services/cache_data.dart';
 import '../data/lka.dart';
 import '../utils.dart';
@@ -7,7 +8,7 @@ import '../utils.dart';
 const _urutan = ['Walk-in', 'Databased', 'Online', 'Belum diisi'];
 const _warna = {
   'Walk-in': Color(0xFF2E7D32),
-  'Databased': Color(0xFF1565C0),
+  'Databased': burgundy,
   'Online': Color(0xFF6A1B9A),
   'Belum diisi': Color(0xFF9E9E9E),
 };

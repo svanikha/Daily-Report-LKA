@@ -1,25 +1,61 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Hijau OPPO: tetap dipakai di laporan yang dibagikan ke Feishu/Lark dan tema Terang.
-const brandGreen = Color(0xFF008A4E);
+// ---------------------------------------------------------------- warna Tema Burgundy 2027
+/// Warna utama: tombol, angka penting, batang grafik, kartu sorotan.
+const burgundy = Color(0xFF7D2630);
 
-/// Tema "Reno 17": biru lembut dengan latar pita & kucing berkilau.
-const renoBlue = Color(0xFF4F78D0);
-const renoBlueTerang = Color(0xFFD6E4FB);
-const _latarReno = AssetImage('assets/reno17_bg.png');
+/// Judul di atas krem dan panel besar.
+const burgundyTua = Color(0xFF551117);
 
-/// Latar gambar Reno 17 di belakang setiap halaman.
-const latarReno = BoxDecoration(
-  color: renoBlueTerang,
-  image: DecorationImage(image: _latarReno, fit: BoxFit.cover, alignment: Alignment(0.75, 0)),
+/// Pita bawah dan tepi latar header.
+const burgundyPekat = Color(0xFF260210);
+const burgundyTerang = Color(0xFF9E3E46);
+
+/// Kepala tabel dan lencana (teks di atasnya [teksTema]).
+const emas = Color(0xFFF5B93A);
+
+/// Hanya di atas burgundy; di atas krem tidak terbaca.
+const emasTerang = Color(0xFFFFD45C);
+const krem = Color(0xFFFDF1DA);
+const kremTua = Color(0xFFFBEBD3);
+const kartuTema = Color(0xFFFFFDF6);
+const teksTema = Color(0xFF3B0C12);
+const teksLembut = Color(0xFF74403A);
+const teksTerang = Color(0xFFFFF6DF);
+const garisTema = Color(0xFFEBB94B);
+const garisHalus = Color(0xFFF0D9A4);
+const garisIsian = Color(0xFFB8646A);
+const dendaLatar = Color(0xFFF8DDD3);
+const hijauNaik = Color(0xFF1B7A43);
+const merahTua = Color(0xFFB71C1C);
+
+/// Gradasi header burgundy.
+const gradasiHeader = RadialGradient(
+  center: Alignment(0.56, 1),
+  radius: 1.5,
+  colors: [burgundyTerang, burgundy, burgundyPekat],
+  stops: [0, 0.42, 1],
 );
 
+/// Hijau OPPO: hanya untuk tema Terang.
+const brandGreen = Color(0xFF008A4E);
+
+bool get _modeGelap => temaApp.value == 'gelap';
+
+/// Warna tanda yang ikut tema (tema Gelap memakai warna yang lebih terang agar terbaca).
+Color get warnaNaik => _modeGelap ? Colors.green.shade700 : hijauNaik;
+Color get warnaKurang => _modeGelap ? Colors.red.shade700 : merahTua;
+Color get warnaEstimasi => _modeGelap ? Colors.orange.shade200 : burgundyTerang;
+Color get alasBatang => _modeGelap ? Colors.grey.shade200 : kremTua;
+
 // ---------------------------------------------------------------- pilihan tema
-/// Tema yang dipilih pengguna (tersimpan di HP): 'biru' (Reno 17), 'terang', 'gelap'.
-final temaApp = ValueNotifier<String>('biru');
-const _kunciTema = 'tema_app';
-const daftarTema = {'biru': 'Biru (Reno 17)', 'terang': 'Terang', 'gelap': 'Gelap'};
+/// Tema yang dipilih pengguna (tersimpan di HP): 'burgundy' (2027), 'terang', 'gelap'.
+final temaApp = ValueNotifier<String>('burgundy');
+
+/// Kunci baru untuk 2027: pilihan tema lama diabaikan, jadi semua orang mulai dari Burgundy.
+const _kunciTema = 'tema_app_2027';
+const daftarTema = {'burgundy': 'Burgundy 2027', 'terang': 'Terang', 'gelap': 'Gelap'};
 
 Future<void> muatTema() async {
   try {
@@ -49,7 +85,7 @@ Future<void> pilihTemaDialog(BuildContext context) async {
                 color: Theme.of(ctx).colorScheme.primary),
             title: Text(e.value),
             subtitle: Text(switch (e.key) {
-              'biru' => 'Latar pita & kucing Reno 17, biru lembut',
+              'burgundy' => 'Burgundy, emas, dan krem Tahun Kambing 2027',
               'gelap' => 'Latar gelap, nyaman di malam hari',
               _ => 'Latar putih polos, hijau OPPO',
             }),
@@ -61,62 +97,92 @@ Future<void> pilihTemaDialog(BuildContext context) async {
   if (t != null) await setTema(t);
 }
 
-/// Muat gambar latar lebih awal agar tidak berkedip saat aplikasi dibuka.
-void muatLatarReno(BuildContext context) {
-  if (temaApp.value == 'biru') precacheImage(_latarReno, context);
-}
-
-/// Transisi halaman bawaan, dengan latar Reno 17 ikut di setiap halaman (tanpa tumpang-tindih saat berpindah).
-class _TransisiLatar extends PageTransitionsBuilder {
-  const _TransisiLatar();
-  static const _dasar = ZoomPageTransitionsBuilder();
-
-  @override
-  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation,
-          Animation<double> secondaryAnimation, Widget child) =>
-      _dasar.buildTransitions(route, context, animation, secondaryAnimation, DecoratedBox(decoration: latarReno, child: child));
-}
-
-ThemeData buildTheme([String tema = 'biru']) => switch (tema) {
+ThemeData buildTheme([String tema = 'burgundy']) => switch (tema) {
       'gelap' => _gelap(),
       'terang' => _terang(),
-      _ => _biru(),
+      _ => _burgundy(),
     };
 
-const _inputTerang = InputDecorationTheme(border: OutlineInputBorder(), filled: true, fillColor: Colors.white);
+const _huruf = 'Figtree';
 
-ThemeData _biru() {
-  final scheme = ColorScheme.fromSeed(seedColor: renoBlue, primary: renoBlue);
-  return ThemeData(
-    useMaterial3: true,
-    colorScheme: scheme,
-    scaffoldBackgroundColor: Colors.transparent,
-    pageTransitionsTheme: const PageTransitionsTheme(builders: {
-      TargetPlatform.android: _TransisiLatar(),
-      TargetPlatform.iOS: _TransisiLatar(),
-    }),
-    appBarTheme: AppBarTheme(
-      backgroundColor: renoBlue.withValues(alpha: 0.88),
-      foregroundColor: Colors.white,
+ThemeData _burgundy() {
+  final scheme = ColorScheme.fromSeed(seedColor: burgundy).copyWith(
+    primary: burgundy,
+    onPrimary: teksTerang,
+    primaryContainer: dendaLatar,
+    onPrimaryContainer: burgundyTua,
+    secondary: burgundyTua,
+    onSecondary: teksTerang,
+    secondaryContainer: emasTerang,
+    onSecondaryContainer: teksTema,
+    tertiary: emas,
+    onTertiary: teksTema,
+    surface: kartuTema,
+    onSurface: teksTema,
+    onSurfaceVariant: teksLembut,
+    surfaceContainerLowest: kartuTema,
+    surfaceContainerLow: kartuTema,
+    surfaceContainer: kartuTema,
+    surfaceContainerHigh: kremTua,
+    surfaceContainerHighest: kremTua,
+    outline: garisIsian,
+    outlineVariant: garisHalus,
+    surfaceTint: Colors.transparent,
+  );
+  final dasar = ThemeData(useMaterial3: true, colorScheme: scheme, fontFamily: _huruf);
+  final t = dasar.textTheme;
+  TextStyle? w(TextStyle? s, FontWeight b) => s?.copyWith(fontWeight: b);
+  final sudutKecil = RoundedRectangleBorder(borderRadius: BorderRadius.circular(10));
+  const tebal = TextStyle(fontFamily: _huruf, fontWeight: FontWeight.w800, fontSize: 15);
+  OutlineInputBorder tepi(Color c, double lebar) =>
+      OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: c, width: lebar));
+
+  return dasar.copyWith(
+    scaffoldBackgroundColor: krem,
+    textTheme: t.copyWith(
+      headlineSmall: w(t.headlineSmall, FontWeight.w800),
+      titleLarge: w(t.titleLarge, FontWeight.w800),
+      titleMedium: w(t.titleMedium, FontWeight.w700),
+      bodyLarge: w(t.bodyLarge, FontWeight.w500),
+      bodyMedium: w(t.bodyMedium, FontWeight.w500),
+      bodySmall: w(t.bodySmall, FontWeight.w500)?.copyWith(color: teksLembut),
+    ),
+    appBarTheme: const AppBarTheme(
+      backgroundColor: burgundy,
+      foregroundColor: teksTerang,
       centerTitle: false,
       elevation: 0,
+      scrolledUnderElevation: 0,
+      titleTextStyle: TextStyle(fontFamily: _huruf, fontSize: 20, fontWeight: FontWeight.w800, color: teksTerang),
     ),
+    tabBarTheme: const TabBarThemeData(
+        labelColor: emasTerang, unselectedLabelColor: teksTerang, indicatorColor: emasTerang, dividerColor: Colors.transparent),
     cardTheme: CardThemeData(
-      color: Colors.white.withValues(alpha: 0.90),
+      color: kartuTema,
       elevation: 0,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.white.withValues(alpha: 0.9)),
-      ),
+          borderRadius: BorderRadius.circular(16), side: const BorderSide(color: garisTema, width: 1.2)),
     ),
-    navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: Colors.white.withValues(alpha: 0.85),
-      indicatorColor: renoBlueTerang,
+    navigationBarTheme: const NavigationBarThemeData(backgroundColor: kartuTema, indicatorColor: emasTerang),
+    bottomSheetTheme: const BottomSheetThemeData(backgroundColor: krem),
+    dialogTheme: const DialogThemeData(backgroundColor: kartuTema),
+    popupMenuTheme: const PopupMenuThemeData(color: kartuTema),
+    snackBarTheme: const SnackBarThemeData(
+        backgroundColor: burgundyPekat, contentTextStyle: TextStyle(fontFamily: _huruf, color: teksTerang, fontWeight: FontWeight.w500)),
+    dividerTheme: const DividerThemeData(color: garisHalus),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(color: burgundy, linearTrackColor: kremTua),
+    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(shape: sudutKecil, textStyle: tebal)),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+            backgroundColor: kartuTema, shape: sudutKecil, side: const BorderSide(color: burgundy, width: 1.5), textStyle: tebal)),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: kartuTema,
+      border: tepi(garisIsian, 1.5),
+      enabledBorder: tepi(garisIsian, 1.5),
+      focusedBorder: tepi(burgundy, 2.5),
     ),
-    bottomSheetTheme: const BottomSheetThemeData(backgroundColor: Color(0xFFF4F8FF)),
-    dialogTheme: const DialogThemeData(backgroundColor: Color(0xFFF4F8FF)),
-    inputDecorationTheme: _inputTerang,
   );
 }
 
@@ -124,21 +190,23 @@ ThemeData _terang() {
   final scheme = ColorScheme.fromSeed(seedColor: brandGreen, primary: brandGreen);
   return ThemeData(
     useMaterial3: true,
+    fontFamily: _huruf,
     colorScheme: scheme,
     scaffoldBackgroundColor: const Color(0xFFF5F7F6),
     appBarTheme: const AppBarTheme(backgroundColor: brandGreen, foregroundColor: Colors.white, centerTitle: false),
-    inputDecorationTheme: _inputTerang,
+    inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder(), filled: true, fillColor: Colors.white),
   );
 }
 
 ThemeData _gelap() {
-  final scheme = ColorScheme.fromSeed(seedColor: renoBlue, brightness: Brightness.dark);
+  final scheme = ColorScheme.fromSeed(seedColor: burgundy, brightness: Brightness.dark);
   return ThemeData(
     useMaterial3: true,
+    fontFamily: _huruf,
     colorScheme: scheme,
-    scaffoldBackgroundColor: const Color(0xFF12151C),
-    appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF1B2030), foregroundColor: Colors.white, centerTitle: false),
-    cardTheme: const CardThemeData(color: Color(0xFF1E2433), surfaceTintColor: Colors.transparent),
+    scaffoldBackgroundColor: const Color(0xFF171012),
+    appBarTheme: const AppBarTheme(backgroundColor: burgundyPekat, foregroundColor: teksTerang, centerTitle: false),
+    cardTheme: const CardThemeData(color: Color(0xFF281C1F), surfaceTintColor: Colors.transparent),
     inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder(), filled: true),
   );
 }

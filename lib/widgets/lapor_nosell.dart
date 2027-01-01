@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
 import '../services/session.dart';
 import '../utils.dart';
 import 'widgets.dart';
@@ -82,7 +83,7 @@ class _LaporNosellCardState extends State<LaporNosellCard> {
               child: Text('Lapor PC NOSELL · ${tglPendek(widget.tanggal)}',
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
             ),
-            Pill('NOSELL $_sudahNosell PC', color: _sudahNosell > 0 ? Colors.red.shade700 : Colors.green.shade700),
+            Pill('NOSELL $_sudahNosell PC', color: _sudahNosell > 0 ? warnaKurang : warnaNaik),
             Icon(_buka ? Icons.expand_less : Icons.expand_more),
           ]),
           ),
@@ -123,7 +124,7 @@ class _LaporNosellCardState extends State<LaporNosellCard> {
               onPressed: _busy || _pilih.isEmpty ? null : _simpan,
               icon: busyIcon(_busy, Icons.report_off),
               label: Text('Tandai NOSELL (${_pilih.length} PC)'),
-              style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700, minimumSize: const Size.fromHeight(44)),
+              style: FilledButton.styleFrom(backgroundColor: warnaKurang, minimumSize: const Size.fromHeight(44)),
             ),
           ],
           ],

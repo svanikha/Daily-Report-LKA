@@ -108,12 +108,11 @@ class _LaporanTrainerScreenState extends State<LaporanTrainerScreen> {
 }
 
 // ------------------------------------------------------------------ isi gambar
-const _ink = Color(0xFF1F2933);
-const _muted = Color(0xFF6B7280);
-const _garis = Color(0xFFDDE3EA);
-const _head = Color(0xFFE8EEFB);
-const _hijau = Color(0xFF1B8A4B);
-const _merah = Color(0xFFC62828);
+const _ink = teksTema;
+const _muted = teksLembut;
+const _garis = garisHalus;
+const _hijau = hijauNaik;
+const _merah = merahTua;
 
 class _GambarLaporan extends StatelessWidget {
   final DataLaporanTrainer d;
@@ -122,21 +121,21 @@ class _GambarLaporan extends StatelessWidget {
   String _pct(num a, num t) => t > 0 ? '${(a / t * 100).toStringAsFixed(0)}%' : '-';
   Color _warna(num a, num t) => t <= 0 ? _ink : (a / t * 100 >= d.hk.timegone ? _hijau : _merah);
 
-  /// Judul tabel: pita biru bernomor, teks putih rata tengah.
+  /// Judul tabel: pita burgundy bernomor, teks putih rata tengah.
   Widget _judul(String no, String t) => Container(
         width: double.infinity,
         margin: const EdgeInsets.fromLTRB(12, 14, 12, 0),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-        decoration: const BoxDecoration(color: renoBlue, borderRadius: BorderRadius.vertical(top: Radius.circular(6))),
+        decoration: const BoxDecoration(color: burgundy, borderRadius: BorderRadius.vertical(top: Radius.circular(6))),
         child: Text('$no. $t',
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 0.8)),
+            style: const TextStyle(color: teksTerang, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 0.8)),
       );
 
   /// Tabel rapi: baris pertama = judul kolom; semua isi rata tengah.
   Widget _tabel(List<List<Object>> rows, {Map<int, TableColumnWidth>? lebar}) {
     TableRow row(List<Object> r, bool head, bool zebra) => TableRow(
-          decoration: BoxDecoration(color: head ? _head : (zebra ? const Color(0xFFF7F9FD) : null)),
+          decoration: BoxDecoration(color: head ? emas : (zebra ? krem : null)),
           children: [
             for (var i = 0; i < r.length; i++)
               Padding(
@@ -149,7 +148,7 @@ class _GambarLaporan extends StatelessWidget {
                           style: TextStyle(
                               fontSize: head ? 11 : 11.5,
                               height: 1.35,
-                              color: head ? renoBlue : _ink,
+                              color: _ink,
                               fontWeight: head || i == 0 ? FontWeight.bold : FontWeight.normal)),
                 ),
               ),
@@ -229,17 +228,17 @@ class _GambarLaporan extends StatelessWidget {
 
     return Container(
       width: 380,
-      color: Colors.white,
+      color: kartuTema,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
-          color: renoBlue,
+          color: burgundy,
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('LAPORAN TRAINER',
-                style: TextStyle(color: Colors.white70, fontSize: 11, letterSpacing: 1.5, fontWeight: FontWeight.w600)),
-            Text(d.nama.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold)),
+                style: TextStyle(color: emasTerang, fontSize: 11, letterSpacing: 1.5, fontWeight: FontWeight.w600)),
+            Text(d.nama.toUpperCase(), style: const TextStyle(color: teksTerang, fontSize: 17, fontWeight: FontWeight.bold)),
             Text('${hariTglId(d.tanggal)} · Timegone ${d.hk.timegoneText}',
-                style: const TextStyle(color: Colors.white, fontSize: 12)),
+                style: const TextStyle(color: teksTerang, fontSize: 12)),
           ]),
         ),
         _judul('1', 'KLASIFIKASI PC'),
@@ -295,7 +294,7 @@ class _GambarLaporan extends StatelessWidget {
         _perArea(under10, denganUnit: true),
         Container(
           margin: const EdgeInsets.only(top: 12),
-          color: const Color(0xFFF1F4F8),
+          color: kremTua,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           child: Text('Daily Report LKA · dibuat ${tglJamId(wibNow())} WIB', style: const TextStyle(color: _muted, fontSize: 10)),
         ),

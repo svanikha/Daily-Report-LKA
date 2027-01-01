@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../theme.dart';
 import '../../data/lka.dart';
 import '../../services/session.dart';
 import '../../utils.dart';
@@ -157,7 +158,7 @@ class _CekLimitScreenState extends State<CekLimitScreen> {
                         margin: const EdgeInsets.only(bottom: 6),
                         child: ListTile(
                           leading: Icon(r['hasil'] == 'Approve' ? Icons.check_circle : Icons.cancel,
-                              color: r['hasil'] == 'Approve' ? Colors.green.shade700 : Colors.red.shade700),
+                              color: r['hasil'] == 'Approve' ? warnaNaik : warnaKurang),
                           title: Text('${r['leasing']}'),
                           subtitle: Text([
                             '${r['hasil']}',

@@ -5,6 +5,7 @@ import 'package:excel/excel.dart'
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../theme.dart';
 import '../../data/lka.dart';
 import '../../services/session.dart';
 import '../../utils.dart';
@@ -325,7 +326,7 @@ class _ExportScreenState extends State<ExportScreen> {
         ),
         if (_hasil != null) ...[
           const SizedBox(height: 16),
-          InfoBanner('File dibuat: $_hasil', icon: Icons.check_circle, color: Colors.green.shade700),
+          InfoBanner('File dibuat: $_hasil', icon: Icons.check_circle, color: warnaNaik),
         ],
       ]),
     );

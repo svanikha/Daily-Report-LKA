@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
 import '../services/cache_data.dart';
 import '../utils.dart';
 import 'widgets.dart';
@@ -106,7 +107,7 @@ class _EstimasiGajiCardState extends State<EstimasiGajiCard> {
   }
 
   Widget _mini(String label, num v) => Text('$label ${v < 0 ? '-${rupiah(-v)}' : rupiah(v)}',
-      style: TextStyle(fontSize: 12, color: v < 0 ? Colors.red.shade700 : null));
+      style: TextStyle(fontSize: 12, color: v < 0 ? warnaKurang : null));
 }
 
 /// Rincian estimasi gaji: tier, gaji pokok, insentif HP & IoT, bonus, denda, dan target tier berikutnya.
@@ -252,7 +253,7 @@ class EstimasiGajiScreen extends StatelessWidget {
               textAlign: TextAlign.right,
               style: TextStyle(
                 fontWeight: tebal ? FontWeight.bold : FontWeight.w600,
-                color: merah ? Colors.red.shade700 : (hijau ? Colors.green.shade700 : null),
+                color: merah ? warnaKurang : (hijau ? warnaNaik : null),
               ),
             ),
           ),

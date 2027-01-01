@@ -103,10 +103,10 @@ class LaporanCard extends StatelessWidget {
   final Map<String, dynamic> r;
   const LaporanCard({super.key, required this.tanggal, required this.r});
 
-  static const _ink = Color(0xFF1B2421);
-  static const _muted = Color(0xFF66736E);
-  static const _red = Color(0xFFC62828);
-  static const _green = Color(0xFF2E7D32);
+  static const _ink = teksTema;
+  static const _muted = teksLembut;
+  static const _red = merahTua;
+  static const _green = hijauNaik;
 
   @override
   Widget build(BuildContext context) {
@@ -131,22 +131,22 @@ class LaporanCard extends StatelessWidget {
 
     return Container(
       width: 360,
-      color: Colors.white,
+      color: kartuTema,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
-          color: renoBlue,
+          color: burgundy,
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('DAILY REPORT LKA',
-                style: TextStyle(color: Colors.white70, fontSize: 11, letterSpacing: 1.5, fontWeight: FontWeight.w600)),
+                style: TextStyle(color: emasTerang, fontSize: 11, letterSpacing: 1.5, fontWeight: FontWeight.w600)),
             const SizedBox(height: 2),
             Text('${r['toko'] ?? ''}'.toUpperCase(),
-                style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                style: const TextStyle(color: teksTerang, fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
-            Text(hariTgl(tanggal), style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
-            Text('PC: ${r['pc'] ?? '-'} · ${r['area'] ?? ''}', style: const TextStyle(color: Colors.white, fontSize: 12)),
+            Text(hariTgl(tanggal), style: const TextStyle(color: teksTerang, fontSize: 13, fontWeight: FontWeight.w600)),
+            Text('PC: ${r['pc'] ?? '-'} · ${r['area'] ?? ''}', style: const TextStyle(color: teksTerang, fontSize: 12)),
             Text('Sales: ${r['sales'] ?? '-'} · Trainer: ${r['trainer'] ?? '-'}',
-                style: const TextStyle(color: Colors.white, fontSize: 12)),
+                style: const TextStyle(color: teksTerang, fontSize: 12)),
           ]),
         ),
         if (libur != null) _banner('PC ${labelLibur(libur)} HARI INI',const Color(0xFF00897B)),
@@ -165,7 +165,7 @@ class LaporanCard extends StatelessWidget {
               _line('${s['nama']}', 'x${s['qty']}${s['cara_bayar'] != null ? ' · ${s['cara_bayar']}' : ''}', small: true),
         ]),
         _section('PENCAPAIAN ${namaBulan(tanggal).toUpperCase()}', [
-          _line('Timegone', hk.timegoneText, color: renoBlue),
+          _line('Timegone', hk.timegoneText, color: burgundy),
           _line('Sisa hari kerja', '${hk.sisaHariKerja} hari${hk.offdaySisa > 0 ? ' (tanpa ${hk.offdaySisa} offday)' : ''}'),
           const SizedBox(height: 4),
           for (final d in targetDefs)
@@ -212,7 +212,7 @@ class LaporanCard extends StatelessWidget {
                 color: stokKosong.isEmpty ? _green : _red),
         ]),
         Container(
-          color: const Color(0xFFF1F4F8),
+          color: kremTua,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Text(
             laporan == null
@@ -233,9 +233,9 @@ class LaporanCard extends StatelessWidget {
 
   Widget _section(String title, List<Widget> children) => Container(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFDDE3EA)))),
+        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: garisHalus))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: const TextStyle(color: renoBlue, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1)),
+          Text(title, style: const TextStyle(color: burgundy, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1)),
           const SizedBox(height: 6),
           ...children,
         ]),
@@ -243,7 +243,7 @@ class LaporanCard extends StatelessWidget {
 
   Widget _stat(String label, String value, String sub) => Container(
         padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(color: const Color(0xFFE8EEFB), borderRadius: BorderRadius.circular(6)),
+        decoration: BoxDecoration(color: kremTua, borderRadius: BorderRadius.circular(6)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(label, style: const TextStyle(color: _muted, fontSize: 11)),
           Text(value, style: const TextStyle(color: _ink, fontSize: 16, fontWeight: FontWeight.bold)),
@@ -277,10 +277,10 @@ class LaporanCard extends StatelessWidget {
     String n(num v) => v == 0 ? '-' : angka(v);
     String pct(num o, num l) => o + l > 0 ? '${(o / (o + l) * 100).toStringAsFixed(0)}%' : '-';
 
-    const head = TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold);
+    const head = TextStyle(color: teksTema, fontSize: 10, fontWeight: FontWeight.bold);
     const cell = TextStyle(color: _ink, fontSize: 10.5);
     const bold = TextStyle(color: _ink, fontSize: 10.5, fontWeight: FontWeight.bold);
-    const oppoSt = TextStyle(color: renoBlue, fontSize: 10.5, fontWeight: FontWeight.bold);
+    const oppoSt = TextStyle(color: burgundy, fontSize: 10.5, fontWeight: FontWeight.bold);
 
     Widget c(String t, TextStyle st, {bool kiri = false}) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 3),
@@ -292,7 +292,7 @@ class LaporanCard extends StatelessWidget {
         );
 
     return Table(
-      border: TableBorder.all(color: const Color(0xFFDDE3EA), width: 0.6),
+      border: TableBorder.all(color: garisHalus, width: 0.6),
       columnWidths: const {
         0: FlexColumnWidth(1.6),
         1: FlexColumnWidth(),
@@ -303,20 +303,20 @@ class LaporanCard extends StatelessWidget {
       },
       defaultVerticalAlignment: TableCellVerticalAlignment.middle,
       children: [
-        row(['Brand', '<3jt', '3-6jt', '6jt+', 'Today', 'Todate'], head, bg: renoBlue),
+        row(['Brand', '<3jt', '3-6jt', '6jt+', 'Today', 'Todate'], head, bg: emas),
         row([
           'OPPO',
           for (final s in segmenList) n(toNum(msOppo[s])),
           n(oppoToday),
           n(oppoTodate),
-        ], oppoSt, bg: const Color(0xFFE8EEFB)),
+        ], oppoSt, bg: kremTua),
         for (var i = 0; i < brands.length; i++)
           row([
             '${brands[i]['nama']}',
             for (final s in segmenList) n(seg('${brands[i]['nama']}', s)),
             n(segmenList.fold<num>(0, (a, s) => a + seg('${brands[i]['nama']}', s))),
             n(toNum(brands[i]['todate'])),
-          ], cell, bg: i.isOdd ? const Color(0xFFF7F9FD) : null),
+          ], cell, bg: i.isOdd ? krem : null),
         row([
           'Total',
           for (final s in segmenList) n(toNum(msOppo[s]) + lainSeg(s)),
@@ -328,7 +328,7 @@ class LaporanCard extends StatelessWidget {
           for (final s in segmenList) pct(toNum(msOppo[s]), lainSeg(s)),
           pct(oppoToday, lainToday),
           pct(oppoTodate, lainTodate),
-        ], oppoSt, bg: const Color(0xFFE8EEFB)),
+        ], oppoSt, bg: kremTua),
       ],
     );
   }
@@ -354,7 +354,7 @@ class LaporanCard extends StatelessWidget {
             value: target > 0 ? (p / 100).clamp(0.0, 1.0).toDouble() : 0,
             minHeight: 6,
             color: c,
-            backgroundColor: const Color(0xFFDDE3EA),
+            backgroundColor: garisHalus,
           ),
         ),
         const SizedBox(height: 2),

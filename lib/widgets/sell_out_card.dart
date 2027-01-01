@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
 import '../bahasa.dart';
 import '../data/lka.dart';
 import '../utils.dart';
@@ -28,7 +29,7 @@ class TimegoneBar extends StatelessWidget {
           const SizedBox(height: 6),
           ClipRRect(
             borderRadius: BorderRadius.circular(3),
-            child: LinearProgressIndicator(value: hk.timegone / 100, minHeight: 6, color: c, backgroundColor: Colors.grey.shade200),
+            child: LinearProgressIndicator(value: hk.timegone / 100, minHeight: 6, color: c, backgroundColor: alasBatang),
           ),
           if (tampilSisa) ...[
             const SizedBox(height: 6),
@@ -164,7 +165,7 @@ class _Metrik extends StatelessWidget {
     final adaTarget = target > 0;
     final p = adaTarget ? capai / target * 100 : 0.0;
     final aman = p >= hk.timegone;
-    final c = !adaTarget ? Colors.blueGrey : (aman ? Colors.green.shade700 : Colors.red.shade700);
+    final c = !adaTarget ? Colors.blueGrey : (aman ? warnaNaik : warnaKurang);
 
     String bawah;
     Color warnaBawah;
@@ -173,14 +174,14 @@ class _Metrik extends StatelessWidget {
       warnaBawah = Colors.grey.shade600;
     } else if (capai >= target) {
       bawah = bi('Target tercapai ✓', '已达成目标 ✓');
-      warnaBawah = Colors.green.shade700;
+      warnaBawah = warnaNaik;
     } else if (hk.sisaHariKerja <= 0) {
       bawah = '${bi('Kurang', '差')} ${fmt(target - capai)}';
-      warnaBawah = Colors.red.shade700;
+      warnaBawah = warnaKurang;
     } else {
       final ph = hk.perHari(target, capai);
       bawah = '${bi('Perlu', '每天需')} ${fmt(ph.ceil())}${bi('/hari', '')}';
-      warnaBawah = aman ? Colors.green.shade700 : Colors.red.shade700;
+      warnaBawah = aman ? warnaNaik : warnaKurang;
     }
 
     final kotak = _kotak(c, adaTarget, p, bawah, warnaBawah);
@@ -227,7 +228,7 @@ class _Metrik extends StatelessWidget {
             value: adaTarget ? (p / 100).clamp(0.0, 1.0).toDouble() : 0,
             minHeight: 5,
             color: c,
-            backgroundColor: Colors.grey.shade200,
+            backgroundColor: alasBatang,
           ),
         ),
         const SizedBox(height: 5),
@@ -235,7 +236,7 @@ class _Metrik extends StatelessWidget {
         Text(
             '${bi('Estimasi', '预估')} ${fmt(hk.estimasi(capai).round())}'
             '${adaTarget ? ' (${(hk.estimasi(capai) / target * 100).toStringAsFixed(0)}%)' : ''}',
-            style: TextStyle(fontSize: 11, color: Colors.indigo.shade700, fontWeight: FontWeight.w600)),
+            style: TextStyle(fontSize: 11, color: warnaEstimasi, fontWeight: FontWeight.w600)),
         if (hariIni > 0)
           Text('+${fmt(hariIni)} ${bi('hari ini', '今日')}', style: TextStyle(fontSize: 11, color: Colors.grey.shade700)),
         if (onTap != null)

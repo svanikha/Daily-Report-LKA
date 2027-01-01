@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
 import '../bahasa.dart';
 import '../services/cache_data.dart';
 import '../data/lka.dart';
@@ -127,7 +128,7 @@ class _KalenderPenjualanState extends State<KalenderPenjualan> {
               padding: const EdgeInsets.only(bottom: 6),
               child: Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 4, children: [
                 Pill(_satuToko ? 'NOSELL $nosell hari' : 'NOSELL $nosell PC-hari',
-                    color: nosell > 0 ? Colors.red.shade700 : Colors.green.shade700),
+                    color: nosell > 0 ? warnaKurang : warnaNaik),
                 if (off > 0) Pill('Offday/izin/sakit $off hari', color: Colors.teal),
               ]),
             ),

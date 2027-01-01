@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
 import '../bahasa.dart';
 import '../services/session.dart';
 import '../utils.dart';
@@ -103,44 +104,43 @@ class _PengumumanCardState extends State<PengumumanCard> {
       margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        gradient: const LinearGradient(colors: [Color(0xFFFF8A00), Color(0xFFE52E71)]),
-        boxShadow: [BoxShadow(color: const Color(0xFFE52E71).withValues(alpha: 0.25), blurRadius: 10, offset: const Offset(0, 3))],
+        gradient: const LinearGradient(colors: [burgundyTerang, burgundyTua]),
       ),
       padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          const Icon(Icons.campaign, color: Colors.white, size: 20),
+          const Icon(Icons.campaign, color: teksTerang, size: 20),
           const SizedBox(width: 6),
           Expanded(
             child: Text(bi('PENGUMUMAN', '公告'),
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 1, fontSize: 12)),
+                style: const TextStyle(color: emasTerang, fontWeight: FontWeight.bold, letterSpacing: 1, fontSize: 12)),
           ),
           if (_bolehAtur)
             IconButton(
               tooltip: bi('Tambah pengumuman', '添加公告'),
               visualDensity: VisualDensity.compact,
               onPressed: _tambah,
-              icon: const Icon(Icons.add_circle, color: Colors.white),
+              icon: const Icon(Icons.add_circle, color: teksTerang),
             ),
         ]),
         if (_list.isEmpty)
-          Text(bi('Belum ada pengumuman. Ketuk + untuk menambah.', '暂无公告。点击 + 添加。'), style: const TextStyle(color: Colors.white, fontSize: 12)),
+          Text(bi('Belum ada pengumuman. Ketuk + untuk menambah.', '暂无公告。点击 + 添加。'), style: const TextStyle(color: teksTerang, fontSize: 12)),
         for (final p in _list)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 3),
             child: Row(children: [
-              const Icon(Icons.star_rounded, color: Color(0xFFFFE66D), size: 20),
+              const Icon(Icons.star_rounded, color: emasTerang, size: 20),
               const SizedBox(width: 6),
               Expanded(
                 child: Text('${p['teks']}',
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+                    style: const TextStyle(color: teksTerang, fontWeight: FontWeight.w800, fontSize: 15)),
               ),
               if (_bolehAtur)
                 IconButton(
                   tooltip: 'Hapus',
                   visualDensity: VisualDensity.compact,
                   onPressed: () => _hapus(p),
-                  icon: const Icon(Icons.close, color: Colors.white70, size: 18),
+                  icon: const Icon(Icons.close, color: teksTerang, size: 18),
                 ),
             ]),
           ),

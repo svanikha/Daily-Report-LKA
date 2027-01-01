@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
 import '../bahasa.dart';
 import '../data/lka.dart';
 import '../utils.dart';
@@ -32,7 +33,7 @@ class _Reno17CardState extends State<Reno17Card> {
   Widget _kotak(BuildContext context, String label, num capai, num tgt, num hari) {
     final ada = tgt > 0;
     final aman = ada && capai / tgt * 100 >= hk.timegone;
-    final c = !ada ? Colors.blueGrey : (aman ? Colors.green.shade700 : Colors.red.shade700);
+    final c = !ada ? Colors.blueGrey : (aman ? warnaNaik : warnaKurang);
     final est = hk.estimasi(capai);
     return Container(
       padding: const EdgeInsets.all(10),
@@ -46,7 +47,7 @@ class _Reno17CardState extends State<Reno17Card> {
         Text('${angka(capai)} ${bi('unit', '台')}', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: c)),
         Text(ada ? '${bi('dari', '目标')} ${angka(tgt)} · ${_pct(capai, tgt)}' : bi('Target menyusul', '目标待定'), style: const TextStyle(fontSize: 11)),
         Text('${bi('Estimasi', '预估')} ${angka(est.round())}${ada ? ' (${_pct(est, tgt)})' : ''}',
-            style: TextStyle(fontSize: 11, color: Colors.indigo.shade400, fontWeight: FontWeight.w600)),
+            style: TextStyle(fontSize: 11, color: warnaEstimasi, fontWeight: FontWeight.w600)),
         if (hari > 0) Text('+${angka(hari)} ${bi('hari ini', '今日')}', style: const TextStyle(fontSize: 11)),
       ]),
     );
@@ -61,7 +62,7 @@ class _Reno17CardState extends State<Reno17Card> {
         return c != 0 ? c : toNum(b[k]).compareTo(toNum(a[k]));
       });
     Color warna(Map<String, dynamic> s) =>
-        toNum(s[kt]) <= 0 ? Colors.blueGrey : (pct(s) >= hk.timegone ? Colors.green.shade700 : Colors.red.shade700);
+        toNum(s[kt]) <= 0 ? Colors.blueGrey : (pct(s) >= hk.timegone ? warnaNaik : warnaKurang);
     const st = TextStyle(fontSize: 12);
     return Table(
       columnWidths: const {0: FixedColumnWidth(26), 1: FlexColumnWidth(2.4)},
@@ -89,7 +90,7 @@ class _Reno17CardState extends State<Reno17Card> {
             Text(_pct(toNum(urut[i][k]), toNum(urut[i][kt])),
                 textAlign: TextAlign.center, style: st.copyWith(fontWeight: FontWeight.bold, color: warna(urut[i]))),
             Text(angka(hk.estimasi(toNum(urut[i][k])).round()),
-                textAlign: TextAlign.center, style: st.copyWith(color: Colors.indigo.shade400)),
+                textAlign: TextAlign.center, style: st.copyWith(color: warnaEstimasi)),
           ]),
       ],
     );

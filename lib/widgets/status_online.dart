@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
 import '../services/presence_service.dart';
 import '../services/session.dart';
 import '../utils.dart';
@@ -58,7 +59,7 @@ class StatusOnlineRow extends StatelessWidget {
       Flexible(
         child: Text(
           teksStatus(status),
-          style: TextStyle(fontSize: 11, color: status.online ? Colors.green.shade800 : Colors.red.shade700),
+          style: TextStyle(fontSize: 11, color: status.online ? Colors.green.shade800 : warnaKurang),
           overflow: TextOverflow.ellipsis,
         ),
       ),

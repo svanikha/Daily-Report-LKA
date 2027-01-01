@@ -115,10 +115,10 @@ class _MsAreaScreenState extends State<MsAreaScreen> {
   }
 
   Widget _tabel(List<Map<String, dynamic>> rows, {bool hanyaTotal = false}) {
-    const head = TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold);
+    const head = TextStyle(color: teksTema, fontSize: 11, fontWeight: FontWeight.bold);
     const cell = TextStyle(fontSize: 11.5);
     const bold = TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold);
-    final oppoSt = TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: brandGreen);
+    final oppoSt = TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary);
     Widget c(String t, TextStyle st, {bool kiri = false, Color? bg}) => Container(
           color: bg,
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
@@ -135,19 +135,19 @@ class _MsAreaScreenState extends State<MsAreaScreen> {
         scrollDirection: Axis.horizontal,
         child: Table(
           defaultColumnWidth: const IntrinsicColumnWidth(),
-          border: TableBorder.all(color: const Color(0xFFDDE3E1), width: 0.6),
+          border: TableBorder.all(color: garisHalus, width: 0.6),
           defaultVerticalAlignment: TableCellVerticalAlignment.middle,
           children: [
             TableRow(
-              decoration: const BoxDecoration(color: brandGreen),
+              decoration: const BoxDecoration(color: emas),
               children: [for (var i = 0; i < kolom.length; i++) c(kolom[i], head, kiri: i == 0)],
             ),
             if (!hanyaTotal)
               for (var i = 0; i < rows.length; i++)
                 TableRow(
-                  decoration: BoxDecoration(color: i.isOdd ? const Color(0xFFF7F9F8) : null),
+                  decoration: BoxDecoration(color: i.isOdd && Theme.of(context).brightness == Brightness.light ? krem : null),
                   children: [
-                    c('${rows[i]['toko']}', TextStyle(fontSize: 11.5, color: !_todate && rows[i]['terisi'] != true ? Colors.red.shade700 : null),
+                    c('${rows[i]['toko']}', TextStyle(fontSize: 11.5, color: !_todate && rows[i]['terisi'] != true ? warnaKurang : null),
                         kiri: true),
                     c(_n(_oppo(rows[i])), oppoSt),
                     for (final b in _brands) c(_n(_brand(rows[i], b)), cell),
@@ -156,7 +156,7 @@ class _MsAreaScreenState extends State<MsAreaScreen> {
                   ],
                 ),
             TableRow(
-              decoration: const BoxDecoration(color: Color(0xFFE8F3EE)),
+              decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest),
               children: [
                 c('TOTAL (${rows.length} toko)', bold, kiri: true),
                 c(_n(totOppo), oppoSt),

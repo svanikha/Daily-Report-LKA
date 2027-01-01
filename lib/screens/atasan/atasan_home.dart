@@ -7,6 +7,7 @@ import '../../services/akun.dart';
 import '../../services/session.dart';
 import '../../services/update_service.dart';
 import '../../utils.dart';
+import '../../widgets/header_burgundy.dart';
 import '../../widgets/beranda_cards.dart';
 import '../../widgets/kalender_penjualan.dart';
 import '../../widgets/kontribusi_bayar.dart';
@@ -273,6 +274,7 @@ class _AtasanHomeState extends State<AtasanHome> with WidgetsBindingObserver {
     final judul = _judul;
 
     final out = <Widget>[
+      if (!laporan) HeaderBurgundy(judul: bi('Daily Report', '每日报告'), sub: namaBulan(_tanggal)),
       Padding(
         padding: const EdgeInsets.only(bottom: 4),
         child: Text(hariTgl(_tanggal), style: const TextStyle(fontWeight: FontWeight.bold)),

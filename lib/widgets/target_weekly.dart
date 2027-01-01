@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
 import '../utils.dart';
 import 'sell_out_card.dart' show rupiahSingkat;
 
@@ -40,7 +41,7 @@ class TargetWeeklyCard extends StatelessWidget {
     final capai = target != null && unit >= target;
     final bonusNow = capai ? _bonus(unit) : 0;
     final bonusTarget = target == null ? _bonus(unit) : _bonus(target);
-    final c = target == null ? Colors.blueGrey : (capai ? Colors.green.shade700 : Colors.orange.shade800);
+    final c = target == null ? Colors.blueGrey : (capai ? warnaNaik : Colors.orange.shade800);
     final cs = Theme.of(context).colorScheme;
 
     return Card(
@@ -82,7 +83,7 @@ class TargetWeeklyCard extends StatelessWidget {
           Text(
             'Estimasi akhir minggu ${angka(est)} unit · sisa $sisaHari hari'
             '${target != null && !capai && sisaHari > 0 ? ' · perlu ${(kurang / sisaHari).ceil()} unit/hari' : ''}',
-            style: TextStyle(fontSize: 11.5, color: Colors.indigo.shade400, fontWeight: FontWeight.w600),
+            style: TextStyle(fontSize: 11.5, color: warnaEstimasi, fontWeight: FontWeight.w600),
           ),
           if (tier.isNotEmpty)
             Text(
@@ -91,7 +92,7 @@ class TargetWeeklyCard extends StatelessWidget {
                   : (target == null
                       ? 'Bonus weekly hanya didapat jika target minggu ini tercapai'
                       : 'Tier unit saja belum cukup: capai target ${angka(target)} unit untuk bonus weekly ${rupiahSingkat(bonusTarget)}'),
-              style: TextStyle(fontSize: 11.5, color: capai ? Colors.green.shade700 : null, fontWeight: FontWeight.w600),
+              style: TextStyle(fontSize: 11.5, color: capai ? warnaNaik : null, fontWeight: FontWeight.w600),
             ),
           const SizedBox(height: 8),
           Row(children: [
@@ -112,7 +113,7 @@ class TargetWeeklyCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
-                        color: w['target'] != null && toNum(w['unit']) >= toNum(w['target']) ? Colors.green.shade700 : null,
+                        color: w['target'] != null && toNum(w['unit']) >= toNum(w['target']) ? warnaNaik : null,
                       ),
                     ),
                   ]),

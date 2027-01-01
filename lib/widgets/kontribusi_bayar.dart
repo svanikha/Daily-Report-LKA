@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
 import '../services/cache_data.dart';
 import '../data/lka.dart';
 import '../utils.dart';
@@ -117,9 +118,9 @@ class _KontribusiBayarState extends State<KontribusiBayar> {
           else if (total <= 0)
             const Padding(padding: EdgeInsets.all(8), child: Text('Belum ada penjualan bulan ini', textAlign: TextAlign.center))
           else ...[
-            _bar('Cash', cash, total, Colors.green.shade700),
+            _bar('Cash', cash, total, warnaNaik),
             for (final e in perCash.entries) _sub(e.key == '-' ? 'Tanpa detail' : e.key, e.value, total),
-            _bar('Kredit', kredit, total, Colors.indigo),
+            _bar('Kredit', kredit, total, burgundy),
             for (final e in leasing) _sub(e.key, e.value, total, dariKredit: kredit),
             if (tanpa > 0) _bar('Tanpa keterangan', tanpa, total, Colors.grey),
             const Divider(),
@@ -144,7 +145,7 @@ class _KontribusiBayarState extends State<KontribusiBayar> {
         ClipRRect(
           borderRadius: BorderRadius.circular(3),
           child: LinearProgressIndicator(value: (p / 100).clamp(0.0, 1.0).toDouble(), minHeight: 8, color: c,
-              backgroundColor: Colors.grey.shade200),
+              backgroundColor: alasBatang),
         ),
       ]),
     );

@@ -101,33 +101,33 @@ class KartuLaporanGambar extends StatelessWidget {
 }
 
 // ------------------------------------------------------------------ elemen gambar
-const lgInk = Color(0xFF1F2933);
-const lgMuted = Color(0xFF6B7280);
-const lgGaris = Color(0xFFDDE3EA);
-const lgHead = Color(0xFFE8EEFB);
-const lgHijau = Color(0xFF1B8A4B);
-const lgMerah = Color(0xFFC62828);
+const lgInk = teksTema;
+const lgMuted = teksLembut;
+const lgGaris = garisHalus;
+const lgHead = kremTua;
+const lgHijau = hijauNaik;
+const lgMerah = merahTua;
 
-/// Bingkai gambar laporan: header biru + isi + footer.
+/// Bingkai gambar laporan: header burgundy + isi + footer.
 Widget bingkaiLaporan(
         {required String label, required String nama, required String sub, required List<Widget> isi, bool zh = false}) =>
     Container(
       width: 400,
-      color: Colors.white,
+      color: kartuTema,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
-          color: renoBlue,
+          color: burgundy,
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11, letterSpacing: 1.5, fontWeight: FontWeight.w600)),
-            Text(nama, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold)),
-            Text(sub, style: const TextStyle(color: Colors.white, fontSize: 12)),
+            Text(label, style: const TextStyle(color: emasTerang, fontSize: 11, letterSpacing: 1.5, fontWeight: FontWeight.w600)),
+            Text(nama, style: const TextStyle(color: teksTerang, fontSize: 17, fontWeight: FontWeight.bold)),
+            Text(sub, style: const TextStyle(color: teksTerang, fontSize: 12)),
           ]),
         ),
         ...isi,
         Container(
           margin: const EdgeInsets.only(top: 12),
-          color: const Color(0xFFF1F4F8),
+          color: kremTua,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           child: Text(
               zh ? 'Daily Report LKA · 生成于 ${tglJamId(wibNow())} WIB' : 'Daily Report LKA · dibuat ${tglJamId(wibNow())} WIB',
@@ -136,15 +136,15 @@ Widget bingkaiLaporan(
       ]),
     );
 
-/// Judul tabel: pita biru bernomor, teks putih rata tengah.
+/// Judul tabel: pita burgundy bernomor, teks putih rata tengah.
 Widget judulLaporan(String no, String t) => Container(
       width: double.infinity,
       margin: const EdgeInsets.fromLTRB(12, 14, 12, 0),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-      decoration: const BoxDecoration(color: renoBlue, borderRadius: BorderRadius.vertical(top: Radius.circular(6))),
+      decoration: const BoxDecoration(color: burgundy, borderRadius: BorderRadius.vertical(top: Radius.circular(6))),
       child: Text('$no. $t',
           textAlign: TextAlign.center,
-          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 0.8)),
+          style: const TextStyle(color: teksTerang, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 0.8)),
     );
 
 /// Angka berwarna rata tengah untuk sel tabel.
@@ -157,7 +157,7 @@ Widget tabelLaporan(List<List<Object>> rows, {Map<int, TableColumnWidth>? lebar,
     final head = idx == 0;
     final total = totalTerakhir && idx == rows.length - 1 && idx > 0;
     return TableRow(
-      decoration: BoxDecoration(color: head || total ? lgHead : (idx.isEven ? const Color(0xFFF7F9FD) : null)),
+      decoration: BoxDecoration(color: head ? emas : total ? lgHead : (idx.isEven ? krem : null)),
       children: [
         for (var i = 0; i < r.length; i++)
           Padding(
@@ -170,7 +170,7 @@ Widget tabelLaporan(List<List<Object>> rows, {Map<int, TableColumnWidth>? lebar,
                       style: TextStyle(
                           fontSize: head ? 10.5 : 11.5,
                           height: 1.3,
-                          color: head ? renoBlue : lgInk,
+                          color: lgInk,
                           fontWeight: head || total || i == 0 ? FontWeight.bold : FontWeight.normal)),
             ),
           ),

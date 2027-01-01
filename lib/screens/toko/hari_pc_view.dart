@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../theme.dart';
 import '../../services/cache_data.dart';
 import '../../data/lka.dart';
 import '../../services/session.dart';
 import '../../utils.dart';
 import '../../widgets/estimasi_gaji.dart';
+import '../../widgets/header_burgundy.dart';
 import '../../widgets/insentif_harian.dart';
 import '../../widgets/kalender_penjualan.dart';
 import '../../widgets/kontribusi_kategori.dart';
@@ -152,6 +154,7 @@ class HariPcViewState extends State<HariPcView> {
     return RefreshIndicator(
       onRefresh: segarkan,
       child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 32), children: [
+        if (!_laporan && me.isPc) HeaderBurgundy(judul: 'Daily Report', sub: namaBulan(t.tanggal)),
         if (!me.isPc)
           InfoBanner(
             '${t.pcNama} · ${t.toko} · ${_r['area'] ?? ''}'
@@ -307,12 +310,12 @@ class HariPcViewState extends State<HariPcView> {
   Widget _statusLaporan(Map<String, dynamic>? laporan, List<String> kurang) {
     if (laporan != null) {
       final pada = parseWib('${laporan['dikirim_pada']}');
-      return InfoBanner('Laporan terkirim ${jamMenit(pada)} WIB', icon: Icons.verified, color: Colors.green.shade700);
+      return InfoBanner('Laporan terkirim ${jamMenit(pada)} WIB', icon: Icons.verified, color: warnaNaik);
     }
     if (t.libur != null) return const SizedBox.shrink();
     if (!t.hariIni || lewatBatasLaporan()) {
       return InfoBanner('TIDAK LAPOR: laporan belum dikirim sampai $batasLaporanText WIB.',
-          icon: Icons.error, color: Colors.red.shade700);
+          icon: Icons.error, color: warnaKurang);
     }
     final sisa = batasLaporanPada(t.tanggal).difference(wibNow());
     return InfoBanner(
@@ -330,7 +333,7 @@ class HariPcViewState extends State<HariPcView> {
     required bool ok,
     required VoidCallback onTap,
   }) {
-    final c = ok ? Colors.green.shade700 : Colors.grey.shade600;
+    final c = ok ? warnaNaik : Colors.grey.shade600;
     return Card(
       margin: const EdgeInsets.only(bottom: 6),
       child: ListTile(

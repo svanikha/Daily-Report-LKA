@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
 import '../bahasa.dart';
 import '../data/lka.dart';
 import '../utils.dart';
@@ -98,7 +99,7 @@ class ProdukFokusCard extends StatelessWidget {
                     SizedBox(
                       width: 64,
                       child: Text('est ${angka(hk.estimasi(toNum(f['bulan'])).round())}',
-                          textAlign: TextAlign.right, style: TextStyle(fontSize: 11, color: Colors.indigo.shade400)),
+                          textAlign: TextAlign.right, style: TextStyle(fontSize: 11, color: warnaEstimasi)),
                     ),
                   ]),
                 ),

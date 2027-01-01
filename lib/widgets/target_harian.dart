@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
 import '../data/lka.dart';
 import '../services/session.dart';
 import '../utils.dart';
@@ -93,7 +94,7 @@ class TargetHarianCard extends StatelessWidget {
       final perHari = toNum(atur);
       utama = f(perHari);
       bawah = hariIni >= perHari ? 'Hari ini ${f(hariIni)} ✓' : 'Hari ini ${f(hariIni)}';
-      warna = hariIni >= perHari ? Colors.green.shade700 : Colors.red.shade700;
+      warna = hariIni >= perHari ? warnaNaik : warnaKurang;
     } else if (t <= 0) {
       utama = '-';
       bawah = 'Target belum diatur';
@@ -101,13 +102,13 @@ class TargetHarianCard extends StatelessWidget {
     } else if (capai >= t) {
       utama = 'Tercapai';
       bawah = '${f(capai)} dari ${f(t)}';
-      warna = Colors.green.shade700;
+      warna = warnaNaik;
     } else {
       // Kebutuhan dihitung dari pencapaian sebelum hari ini, supaya angka hari ini tidak berubah-ubah
       final perHari = hk.perHari(t, capai - hariIni);
       utama = f(perHari);
       bawah = hariIni >= perHari ? 'Hari ini ${f(hariIni)} ✓' : 'Hari ini ${f(hariIni)}';
-      warna = hariIni >= perHari ? Colors.green.shade700 : Colors.red.shade700;
+      warna = hariIni >= perHari ? warnaNaik : warnaKurang;
     }
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 3),
